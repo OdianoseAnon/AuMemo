@@ -63,6 +63,6 @@ The note chain runs end to end, from an audio file through the transcript, the
 text cleanup, the grammar notes, the title, and the two exported files. The food
 log chain runs end to end behind a flag. The preview page shows the capture
 view, the entries, and the timeline from the same records, and the browser
-checks cover it in three viewports. The test harness holds 117 tests over
+checks cover it in three viewports. The test harness holds 118 tests over
 twenty-one files and needs no network. The native shell and the speech engine
 come next.

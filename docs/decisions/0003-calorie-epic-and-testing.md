@@ -338,7 +338,7 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 117 tests over 21 files. The three
+The suite runs with `node --test` and holds 118 tests over 21 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 

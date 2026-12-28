@@ -62,9 +62,11 @@ two answered. A real capture replaces that file and keeps the page.
 page in three viewports: a desktop browser, a mobile Chrome profile, and a
 mobile Safari profile. Each viewport holds its own port and its own data root
 inside the ignored folder `var/ui-artifacts`, so the three run at the same time
-and a run never touches the notes that the preview itself reads. A failed check
-keeps a trace and a screenshot under the same folder, and the report opens from
-one command.
+and a run never touches the notes that the preview itself reads. The three
+folder names under that artifact folder and the wait for a ready server sit in
+the `ui` block of `src/settings/config.js`, so the browser config reads them
+rather than spelling a name of its own. A failed check keeps a trace and a
+screenshot under the same folder, and the report opens from one command.
 
 The node suite stays the one command that runs without a network. The browser
 checks run under their own command, and the browser binaries are installed once
