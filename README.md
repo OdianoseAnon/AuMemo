@@ -1,9 +1,8 @@
 # AuMemo
 
 AuMemo turns a spoken note into a written record that is easy to read later.
-Recordings stay on the local machine from capture to export. The repository sits
-at its first commit, so this page states the goal and the ground rules instead of
-finished features.
+Recordings stay on the local machine from capture to export. This page states the
+goal, the ground rules, and where the detail lives.
 
 ## What the project does
 
@@ -33,6 +32,8 @@ The issue list holds the detail. The short version follows.
   audio file to the record export.
 - `docs/decisions/0003-calorie-epic-and-testing.md` records the food log chain
   and the test layers.
+- `docs/decisions/0004-build-architecture.md` records the layer split, the rules
+  for the bridge between a shell and the engine, and where the engine lives.
 - `docs/manual-verification.md` holds the steps that check both chains against
   real files.
 - The issue list carries every requirement, including one backlog item that waits

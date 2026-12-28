@@ -17,17 +17,36 @@ below follows the tree as it stands.
 
     AuMemo/
       README.md
+      package.json
       .gitignore
       docs/
         coding-standards.md
+        manual-verification.md
         decisions/
           0001-repo-and-sanitization.md
+          0002-offload-architecture.md
+          0003-calorie-epic-and-testing.md
+          0004-build-architecture.md
+      scripts/
+        demo-offload.js
+        demo-food-log.js
+      src/
+        audio/
+        meals/
+        pipeline/
+        records/
+        settings/
+        shared/
+        text/
+      tests/
+        e2e/
+        fixtures/
+        integration/
+        unit/
 
-The folders below are reserved for the issues that create them. They are listed
-here so that the first file added to each one lands where a reader expects it.
+The folder below is reserved for the issue that creates it. It is listed here so
+that the first file added to it lands where a reader expects it.
 
-    src/       application code, one module per concern
-    tests/     the test harness and the sample audio and sample text it reads
     assets/    use case diagrams and any sample recording kept for manual checks
 
 Two kinds of file never enter the tracked tree. Local model weights are large
