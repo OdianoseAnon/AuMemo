@@ -97,6 +97,10 @@ export const defaultSettings = deepFreeze({
     iconSource: 'assets/aumemo-icon.svg',
     iconFileName: 'favicon.svg',
     iconPixelSize: 32,
+    checkDataFolder: 'data',
+    checkReportFolder: 'html-report',
+    checkRunFolder: 'runs',
+    checkServerReadyTimeoutMs: 30000,
   },
   flags: {
     calorieEpic: false,

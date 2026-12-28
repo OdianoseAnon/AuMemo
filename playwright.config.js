@@ -5,9 +5,11 @@ import { defaultSettings, loadSettings } from './src/settings/config.js';
 // The browser checks drive the preview page in three viewports. Each viewport
 // holds a data root and a server of its own inside the ignored artifact folder,
 // so a run never touches the notes that the preview itself reads and the three
-// viewports run at the same time.
+// viewports run at the same time. The folder names and the wait for a ready
+// server come from the settings module beside the other ui values.
 
-const artifacts = path.join(defaultSettings.dataRoot, defaultSettings.ui.artifactFolder);
+const ui = defaultSettings.ui;
+const artifacts = path.join(defaultSettings.dataRoot, ui.artifactFolder);
 const viewports = [
   { name: 'desktop-chromium', device: 'Desktop Chrome' },
   { name: 'mobile-chrome', device: 'Pixel 7' },
@@ -17,8 +19,8 @@ const viewports = [
 // A viewport takes the next port after the one the settings hold, so the ports
 // stay in one place and two viewports never answer on the same address.
 const runs = viewports.map((viewport, index) => {
-  const dataRoot = path.join(artifacts, 'data', viewport.name);
-  const settings = loadSettings({ dataRoot, ui: { port: defaultSettings.ui.port + index } });
+  const dataRoot = path.join(artifacts, ui.checkDataFolder, viewport.name);
+  const settings = loadSettings({ dataRoot, ui: { port: ui.port + index } });
   return { ...viewport, dataRoot, port: settings.ui.port, url: `http://${settings.ui.host}:${settings.ui.port}` };
 });
 
@@ -32,9 +34,9 @@ export default defineConfig({
   retries: 0,
   reporter: [
     ['list'],
-    ['html', { outputFolder: path.join(artifacts, 'html-report'), open: 'never' }],
+    ['html', { outputFolder: path.join(artifacts, ui.checkReportFolder), open: 'never' }],
   ],
-  outputDir: path.join(artifacts, 'runs'),
+  outputDir: path.join(artifacts, ui.checkRunFolder),
   use: {
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -48,6 +50,6 @@ export default defineConfig({
     command: `node scripts/serve-ui.js ${run.dataRoot} ${run.port}`,
     url: run.url,
     reuseExistingServer: false,
-    timeout: 30000,
+    timeout: ui.checkServerReadyTimeoutMs,
   })),
 });

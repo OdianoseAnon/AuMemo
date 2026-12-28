@@ -175,12 +175,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The fifteen files hold 90 tests and all of them
+1. Run `npm run test:unit`. The fifteen files hold 91 tests and all of them
    pass in about one second.
 2. Run `npm run test:integration`. The four files hold 23 tests and all of them
    pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 117 tests, 117 passing, and 0 failing.
+4. Run `npm test`. One line reports 118 tests, 118 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
