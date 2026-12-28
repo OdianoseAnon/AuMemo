@@ -10,6 +10,15 @@ agentnotes/
 # Local data root written while the demo scripts run.
 var/
 
+# Installed packages. A fresh clone installs them from the lock file.
+node_modules/
+
+# Browser check artifacts. The configured folder sits under the ignored data
+# root, and these three names cover the default folders of the runner as well.
+playwright-report/
+test-results/
+blob-report/
+
 # Local model weights. They are large binaries and a fresh clone does not need them.
 models/
 weights/

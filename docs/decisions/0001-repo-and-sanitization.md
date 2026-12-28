@@ -18,7 +18,11 @@ below follows the tree as it stands.
     AuMemo/
       README.md
       package.json
+      package-lock.json
+      playwright.config.js
       .gitignore
+      assets/
+        aumemo-icon.svg
       docs/
         coding-standards.md
         manual-verification.md
@@ -27,9 +31,12 @@ below follows the tree as it stands.
           0002-offload-architecture.md
           0003-calorie-epic-and-testing.md
           0004-build-architecture.md
+          0005-interface-and-preview.md
       scripts/
+        build-icon.js
         demo-offload.js
         demo-food-log.js
+        serve-ui.js
       src/
         audio/
         meals/
@@ -38,16 +45,17 @@ below follows the tree as it stands.
         settings/
         shared/
         text/
+        ui/
       tests/
         e2e/
         fixtures/
         integration/
         unit/
 
-The folder below is reserved for the issue that creates it. It is listed here so
-that the first file added to it lands where a reader expects it.
-
-    assets/    use case diagrams and any sample recording kept for manual checks
+The `assets` folder holds the one source image that every icon is generated
+from, and it holds the use case diagrams and any sample recording kept for
+manual checks. The generated icon lands in the ignored data root, so the source
+image stays the only copy in the tree.
 
 Two kinds of file never enter the tracked tree. Local model weights are large
 binaries that a fresh clone does not need, and prompt artifacts are working notes

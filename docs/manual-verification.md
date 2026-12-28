@@ -9,13 +9,15 @@ the export.
 ## What the repository holds now
 
 The repository holds the modules under `src/` and the two demo scripts under
-`scripts/`. There is no recording screen yet, so the first step captures audio
-with any recorder the device or the emulator already provides and copies the
-file onto the computer. The demo script replays a stored transcript for the
-words, so the words in the record come from the demo script and the format, the
-duration, the sample rate, and the channel count come from the audio file
-itself. A real speech engine takes the place of the replay engine later through
-the same three members.
+`scripts/`. There is no native recording screen yet, so the first step captures
+audio with any recorder the device or the emulator already provides and copies
+the file onto the computer. The preview page in part four shows the same records
+in a browser, and its capture step replays a stored transcript through the same
+path. The demo script replays a stored transcript for the words, so the words in
+the record come from the demo script and the format, the duration, the sample
+rate, and the channel count come from the audio file itself. A real speech
+engine takes the place of the replay engine later through the same three
+members.
 
 ## Part one: a spoken note
 
@@ -173,16 +175,76 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The twelve files hold 74 tests and all of them pass
-   in about one second.
-2. Run `npm run test:integration`. The three files hold 17 tests and all of them
+1. Run `npm run test:unit`. The fourteen files hold 85 tests and all of them
+   pass in about one second.
+2. Run `npm run test:integration`. The four files hold 23 tests and all of them
    pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 95 tests, 95 passing, and 0 failing.
+4. Run `npm test`. One line reports 112 tests, 112 passing, and 0 failing.
 
-## Part four: the tracked tree
+## Part four: the interface preview
+
+The page runs on the local machine in a browser, so a reader sees the layout
+without a device build and without recording hardware.
+
+1. Run `npm run preview`. The script prints the address, which reads
+   `http://127.0.0.1:4173` by default.
+2. Open that address in a browser. The page holds three bands: a capture band
+   with one record trigger and a tabular timer, the entries, and the timeline.
+3. Press Record a note. A timer counts while the note is saved, and a new entry
+   appears with the topic line, the preface, the cleaned words, and the two
+   download actions.
+4. Press Download Markdown. The browser saves a file whose name starts with
+   `record`, and the file holds the same words that the page shows.
+5. Open the closed section named Source and edits. It holds the audio player,
+   the original transcript, the segments, the flagged lines, and the audio
+   facts.
+6. Switch the operating system between light and dark, or press the colour
+   control. The page follows the choice and the text stays readable.
+7. Type a check-in note on the timeline row of the day, press one tag, and press
+   Save check-in. Reload the page. The note and the tag remain, and no streak
+   and no score appears anywhere.
+
+The preview reads the same data root as the demo scripts, so an entry made here
+sits beside the records that the demo wrote. A second argument sets another data
+root, for example `node scripts/serve-ui.js var/preview`.
+
+### The browser checks
+
+1. Install the browser binaries once with `npx playwright install chromium
+   webkit`.
+2. Run `npm run test:ui`. The run starts its own preview server, drives the page
+   in a desktop browser, a mobile Chrome profile, and a mobile Safari profile,
+   and reports fifteen passing checks.
+3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
+   forward on a click.
+4. Run `npm run test:ui:report` to open the report of the last run.
+5. In Visual Studio Code, open the Testing view and press run beside a project
+   name. The same checks run from there when the browser check extension is
+   installed.
+
+The run keeps its traces, its screenshots, its report, and its own data root
+under `var/ui-artifacts`, which git ignores. A failed check prints the path of
+its trace, and `npx playwright show-trace` opens that file.
+
+### A device check without the full studio
+
+No native shell exists yet, so a device check waits for the first packaged
+build. When it arrives, the steps below cover it from a terminal.
+
+1. Install the Android command line tools, then run `sdkmanager` once to accept
+   the licences and to fetch the platform tools.
+2. Create an emulator with `avdmanager`, then start it with `emulator` from the
+   terminal. No studio window has to be open.
+3. Connect a physical phone over a cable, confirm it with `adb devices`, install
+   a build with `adb install`, and read the log with `adb logcat`.
+4. Repeat steps three to seven of the preview part on the device, because a
+   device check covers the touch targets and the webview that a browser profile
+   only imitates.
+
+## Part five: the tracked tree
 
 1. Run `git status --short`. The list holds the changed and added source, test,
    script, and document files, and no entry for `var` or for `agentnotes`.
-2. Run `git check-ignore -v agentnotes var`. Both paths show the line of
-   `.gitignore` that keeps them out.
+2. Run `git check-ignore -v agentnotes var node_modules var/ui-artifacts`. Each
+   path shows the line of `.gitignore` that keeps it out.

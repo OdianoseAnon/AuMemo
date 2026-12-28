@@ -84,6 +84,20 @@ export const defaultSettings = deepFreeze({
   nutrition: {
     cacheTtlMs: 300000,
   },
+  ui: {
+    host: '127.0.0.1',
+    port: 4173,
+    readingWidthChars: 68,
+    elapsedTickMs: 100,
+    eventTags: ['Sleep', 'Work', 'Meal', 'Reset'],
+    artifactFolder: 'ui-artifacts',
+    timelineFolder: 'timeline',
+    timelineFileName: 'check-ins.json',
+    sampleFileName: 'sample-note.wav',
+    iconSource: 'assets/aumemo-icon.svg',
+    iconFileName: 'favicon.svg',
+    iconPixelSize: 32,
+  },
   flags: {
     calorieEpic: false,
   },

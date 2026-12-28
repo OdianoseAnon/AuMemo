@@ -34,25 +34,33 @@ The issue list holds the detail. The short version follows.
   and the test layers.
 - `docs/decisions/0004-build-architecture.md` records the layer split, the rules
   for the bridge between a shell and the engine, and where the engine lives.
+- `docs/decisions/0005-interface-and-preview.md` records the rules the interface
+  follows and the preview loop that shows it on the local machine.
 - `docs/manual-verification.md` holds the steps that check both chains against
-  real files.
+  real files, and the steps that open the preview page and its browser checks.
 - The issue list carries every requirement, including one backlog item that waits
   for the others.
 
 ## Running the project
 
     npm test
+    npm run preview
+    npm run test:ui
     npm run demo:offload -- var/sample-note.wav
     npm run demo:food-log
 
-The two demo scripts write their files under `var`, which git ignores. The food
-log demo turns the flag on for its own run. The default in
+The preview script serves the page on `http://127.0.0.1:4173`, and the browser
+checks drive that page in a desktop and two mobile viewports. The browser
+binaries are installed once with `npx playwright install chromium webkit`. The
+two demo scripts write their files under `var`, which git ignores. The food log
+demo turns the flag on for its own run. The default in
 `src/settings/config.js` keeps the flag off.
 
 ## Status
 
 The note chain runs end to end, from an audio file through the transcript, the
 text cleanup, the grammar notes, the title, and the two exported files. The food
-log chain runs end to end behind a flag. The test harness holds 95 tests over
-seventeen files and needs no network. The recording screen and the speech engine
-come next.
+log chain runs end to end behind a flag. The preview page shows the capture
+view, the entries, and the timeline from the same records, and the browser
+checks cover it in three viewports. The test harness holds 112 tests over twenty
+files and needs no network. The native shell and the speech engine come next.

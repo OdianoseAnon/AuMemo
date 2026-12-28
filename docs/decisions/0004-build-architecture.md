@@ -119,3 +119,6 @@ record, the transcript, the report, and the settings keep their names and their
 fields, so a module moves to the engine one issue at a time while the test
 harness holds the behaviour on both sides of the move. The calorie epic moves
 whole, because the flag already sits on its two entry points.
+
+The preview page in `src/ui/` stands where the shell will stand until the first
+shell exists, and Decision 0005 records the rules that page follows.
