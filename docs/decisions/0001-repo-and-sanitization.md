@@ -12,13 +12,14 @@ point here instead of repeating them.
 
 ## Repository layout
 
-The tracked tree holds what the project ships and what a reader needs. The first
-commit carries three entries.
+The tracked tree holds what the project ships and what a reader needs. The list
+below follows the tree as it stands.
 
     AuMemo/
       README.md
       .gitignore
       docs/
+        coding-standards.md
         decisions/
           0001-repo-and-sanitization.md
 
@@ -38,6 +39,8 @@ for one session.
 Every tracked text follows the same rules. That covers this record, the README,
 commit messages, code comments, issue titles and bodies, and every use case
 diagram.
+
+
 
 - Each sentence is complete and carries one idea. A bullet may stand alone as a
   sentence when its meaning is clear from the bullet above it.
