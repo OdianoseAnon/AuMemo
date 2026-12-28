@@ -1,0 +1,19 @@
+# Working notes and prompt artifacts from a single session.
+agentnotes/
+
+# Log files written while the application or the test harness runs.
+*.log
+
+# Local editor session folder.
+.cline/
+
+# Local model weights. They are large binaries and a fresh clone does not need them.
+models/
+weights/
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
