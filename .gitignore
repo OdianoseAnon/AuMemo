@@ -7,6 +7,9 @@ agentnotes/
 # Local editor session folder.
 .cline/
 
+# Local data root written while the demo scripts run.
+var/
+
 # Local model weights. They are large binaries and a fresh clone does not need them.
 models/
 weights/
