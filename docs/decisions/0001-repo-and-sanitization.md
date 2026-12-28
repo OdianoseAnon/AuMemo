@@ -17,18 +17,45 @@ below follows the tree as it stands.
 
     AuMemo/
       README.md
+      package.json
+      package-lock.json
+      playwright.config.js
       .gitignore
+      assets/
+        aumemo-icon.svg
       docs/
         coding-standards.md
+        manual-verification.md
         decisions/
           0001-repo-and-sanitization.md
+          0002-offload-architecture.md
+          0003-calorie-epic-and-testing.md
+          0004-build-architecture.md
+          0005-interface-and-preview.md
+      scripts/
+        build-icon.js
+        demo-offload.js
+        demo-food-log.js
+        serve-ui.js
+      src/
+        audio/
+        meals/
+        pipeline/
+        records/
+        settings/
+        shared/
+        text/
+        ui/
+      tests/
+        e2e/
+        fixtures/
+        integration/
+        unit/
 
-The folders below are reserved for the issues that create them. They are listed
-here so that the first file added to each one lands where a reader expects it.
-
-    src/       application code, one module per concern
-    tests/     the test harness and the sample audio and sample text it reads
-    assets/    use case diagrams and any sample recording kept for manual checks
+The `assets` folder holds the one source image that every icon is generated
+from, and it holds the use case diagrams and any sample recording kept for
+manual checks. The generated icon lands in the ignored data root, so the source
+image stays the only copy in the tree.
 
 Two kinds of file never enter the tracked tree. Local model weights are large
 binaries that a fresh clone does not need, and prompt artifacts are working notes
@@ -39,8 +66,6 @@ for one session.
 Every tracked text follows the same rules. That covers this record, the README,
 commit messages, code comments, issue titles and bodies, and every use case
 diagram.
-
-
 
 - Each sentence is complete and carries one idea. A bullet may stand alone as a
   sentence when its meaning is clear from the bullet above it.

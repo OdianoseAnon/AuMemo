@@ -1,0 +1,87 @@
+# Decision 0005: The Interface and the Preview Loop
+
+- Status: accepted
+- Date: 2026-12-27
+
+## Context
+
+Both chains run from the command line, and no screen exists yet. A person who
+wants to see what a saved note looks like has nowhere to look, and a contributor
+who changes a text rule cannot check the reading experience before a native
+shell exists. The recording screen arrives later, and a check that needs a
+device build for every change to a sentence would slow the work down. This
+record states the rules that the interface follows and the loop that shows it on
+the local machine before any device build.
+
+## The rules the interface follows
+
+1. The page opens on the capture view. One press records, a tabular timer
+   counts the seconds, and no field asks for a title, a folder, or a tag before
+   the note is saved.
+2. A saved entry leads with the extractive topic line, the short preface, and
+   the cleaned transcript in a reading measure of about sixty-eight characters.
+   The audio player, the original transcript, the segments, the flagged lines,
+   and the audio facts wait inside a closed section named Source and edits.
+3. A check-in stays optional. The timeline holds one row per day with the notes
+   of that day and one check-in. The note is typed by hand and a tag is set by a
+   press. No streak, no score, and no automatic nudge appears anywhere.
+4. Titles and prefaces are set in a serif face and the body in a sans face.
+   Tabular numerals are held for times, counts, and totals. A pale hairline
+   carries structure, and a crisp keyline marks only a control that takes a
+   press.
+5. Every entry carries a download action for the markdown file and for the json
+   file. A sentence that a rule flagged carries a quiet rule and the word
+   Flagged, so a note written by a rule never blends into the words a person
+   spoke.
+
+## The preview loop
+
+The preview holds three pieces. The page sits in `src/ui/` as the markup, the
+style sheet, and one script. The view models in the same folder turn a stored
+record into the shape that the page draws, so the page holds no rule of its own
+and a unit test reads the same value the page reads. The server in
+`src/ui/ui-server.js`, started by `scripts/serve-ui.js`, serves the page, the
+modules the page imports, the records in the local data root, the check-in file,
+and the two download routes.
+
+The page and the server exchange one payload. A capture, a saved check-in, and a
+page load all answer with the entries, the day rows, and the event tags, so the
+page redraws from one value and never patches a row by hand.
+
+## The capture boundary before the engine
+
+`src/ui/mock-core.js` stands where the speech engine will stand. It writes one
+short clip into the recordings folder of the data root, hands the clip to the
+same ingest step and the same relay engine that the demo script uses, and
+returns the record that the chain exports. The page does not know which of the
+two answered. A real capture replaces that file and keeps the page.
+
+## The browser checks
+
+`playwright.config.js` starts its own preview server and drives the page in
+three viewports: a desktop browser, a mobile Chrome profile, and a mobile Safari
+profile. The run keeps a data root of its own inside the ignored folder
+`var/ui-artifacts`, so it never touches the notes that the preview itself reads.
+A failed check keeps a trace and a screenshot under the same folder, and the
+report opens from one command.
+
+The node suite stays the one command that runs without a network. The browser
+checks run under their own command, and the browser binaries are installed once
+before the first run. The checks cover the capture view, the readable parts of a
+saved entry, the closed source section, the download action, the empty
+check-in, the reading contrast in light and dark, and the width of the page in
+all three viewports.
+
+## Consequences
+
+- The interface exists as a preview before any native shell, and the shell can
+  wrap the same page later.
+- The installed packages, the browser binaries, and the check artifacts stay
+  out of the tracked tree. The lock file is tracked, so an install repeats.
+- The icon has one source image in `assets/aumemo-icon.svg`, and the favicon is
+  generated from it into the ignored data root.
+- The capture step answers with a fixed sample transcript. Until the speech
+  engine lands, every captured note reads the same, and no check depends on the
+  wording of a note beyond the sample.
+- A reader needs the browser binaries once before the browser checks can run.
+  The node suite does not need them.

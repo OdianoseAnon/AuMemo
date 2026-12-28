@@ -1,0 +1,26 @@
+{
+  "name": "aumemo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Capture voice memos, transcribe them on the local machine, and keep a readable record timeline.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:unit": "node --test tests/unit",
+    "test:integration": "node --test tests/integration",
+    "test:e2e": "node --test tests/e2e",
+    "test:ui": "playwright test",
+    "test:ui:watch": "playwright test --ui",
+    "test:ui:report": "playwright show-report var/ui-artifacts/html-report",
+    "preview": "node scripts/serve-ui.js",
+    "build:icon": "node scripts/build-icon.js",
+    "demo:offload": "node scripts/demo-offload.js",
+    "demo:food-log": "node scripts/demo-food-log.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

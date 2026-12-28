@@ -1,9 +1,8 @@
 # AuMemo
 
 AuMemo turns a spoken note into a written record that is easy to read later.
-Recordings stay on the local machine from capture to export. The repository sits
-at its first commit, so this page states the goal and the ground rules instead of
-finished features.
+Recordings stay on the local machine from capture to export. This page states the
+goal, the ground rules, and where the detail lives.
 
 ## What the project does
 
@@ -29,10 +28,39 @@ The issue list holds the detail. The short version follows.
 
 - `docs/decisions/0001-repo-and-sanitization.md` records the layout, the writing
   rules, and the branch workflow.
+- `docs/decisions/0002-offload-architecture.md` records the note chain, from the
+  audio file to the record export.
+- `docs/decisions/0003-calorie-epic-and-testing.md` records the food log chain
+  and the test layers.
+- `docs/decisions/0004-build-architecture.md` records the layer split, the rules
+  for the bridge between a shell and the engine, and where the engine lives.
+- `docs/decisions/0005-interface-and-preview.md` records the rules the interface
+  follows and the preview loop that shows it on the local machine.
+- `docs/manual-verification.md` holds the steps that check both chains against
+  real files, and the steps that open the preview page and its browser checks.
 - The issue list carries every requirement, including one backlog item that waits
   for the others.
 
+## Running the project
+
+    npm test
+    npm run preview
+    npm run test:ui
+    npm run demo:offload -- var/sample-note.wav
+    npm run demo:food-log
+
+The preview script serves the page on `http://127.0.0.1:4173`, and the browser
+checks drive that page in a desktop and two mobile viewports. The browser
+binaries are installed once with `npx playwright install chromium webkit`. The
+two demo scripts write their files under `var`, which git ignores. The food log
+demo turns the flag on for its own run. The default in
+`src/settings/config.js` keeps the flag off.
+
 ## Status
 
-Nothing has been built yet. The first commit holds this page, the ignore rules,
-and the first decision record.
+The note chain runs end to end, from an audio file through the transcript, the
+text cleanup, the grammar notes, the title, and the two exported files. The food
+log chain runs end to end behind a flag. The preview page shows the capture
+view, the entries, and the timeline from the same records, and the browser
+checks cover it in three viewports. The test harness holds 112 tests over twenty
+files and needs no network. The native shell and the speech engine come next.

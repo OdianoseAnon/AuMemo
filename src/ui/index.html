@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AuMemo</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#entries">Skip to the entries</a>
+    <header class="band band-capture" id="capture">
+      <div class="band-inner">
+        <p class="brand">AuMemo</p>
+        <div class="capture-row">
+          <button class="control-primary" id="record-trigger" type="button" aria-pressed="false">Record a note</button>
+          <time class="elapsed tabular" id="elapsed-timer" datetime="PT0S">00:00.0</time>
+          <div class="amplitude" aria-hidden="true">
+            <span style="--level: 22%"></span>
+            <span style="--level: 46%"></span>
+            <span style="--level: 78%"></span>
+            <span style="--level: 54%"></span>
+            <span style="--level: 34%"></span>
+            <span style="--level: 64%"></span>
+            <span style="--level: 28%"></span>
+          </div>
+          <button class="control-quiet" id="theme-toggle" type="button">Use dark colours</button>
+        </div>
+        <p class="capture-note" id="capture-status" role="status">
+          Nothing is recorded yet. One press saves the next note, and no field has to be filled in first.
+        </p>
+      </div>
+    </header>
+
+    <main class="band band-entries" id="entries">
+      <div class="band-inner">
+        <h1 class="band-title">Entries</h1>
+        <p class="band-note">
+          Every saved note opens with the topic line, the short preface, and the cleaned words. The
+          original words and the flagged lines wait inside the closed section.
+        </p>
+        <div class="entry-list" id="entry-list"></div>
+        <p class="empty-note" id="entry-empty">
+          No note is saved yet. Press Record a note to make the first one.
+        </p>
+      </div>
+    </main>
+
+    <footer class="band band-timeline" id="timeline">
+      <div class="band-inner">
+        <h2 class="band-title">Timeline</h2>
+        <p class="band-note">
+          Each day holds the notes of that day and one check-in. A check-in stays empty until you
+          type in it, and a tag is set only when you press it.
+        </p>
+        <div class="day-list" id="day-list"></div>
+        <p class="empty-note" id="day-empty">No day has a note or a check-in yet.</p>
+        <p class="capture-note" id="timeline-status" role="status"></p>
+      </div>
+    </footer>
+  </body>
+</html>
