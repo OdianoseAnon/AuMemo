@@ -59,29 +59,27 @@ A second argument sets the data root, for example
 
 ### Step 3. Read the two files
 
-Open both paths printed by the script.
+Open both paths printed by the script and confirm each line below.
 
-- [ ] The heading matches the printed title and holds no filler word.
-- [ ] The paragraph under the heading is the preface, and it holds whole
-      sentences taken from the note.
-- [ ] `## Transcript` holds the cleaned text, so `Um` and `Basically` are gone
-      and the capital letter after the full stop is back. The printed
-      `wordCount` matches the words on that line, which reads 19 for the demo
-      script.
-- [ ] `## Grammar notes` lists one bullet per finding, or the line that says no
-      notes were raised.
-- [ ] `## Habit prompts` lists the daily prompt and the weekly prompt, both
-      naming the title.
-- [ ] `## Timeline` lists `record.created` and `record.transcribed`, and the
-      transcribed line sits second.
-- [ ] `## Recording` shows the duration in milliseconds, the sample rate in
-      hertz, and `1 channel` for a mono file.
-- [ ] `Record id` matches the printed id, and the export format version reads
-      `1`.
-- [ ] The JSON file holds the same title, transcript, and ids, with keys in
-      sorted order.
-- [ ] The `lowConfidence` list is empty when every word clears the threshold,
-      and the JSON notes `reviewSuggested: false` with it.
+- The heading matches the printed title and holds no filler word.
+- The paragraph under the heading is the preface, and it holds whole sentences
+  taken from the note.
+- `## Transcript` holds the cleaned text, so `Um` and `Basically` are gone and
+  the capital letter after the full stop is back. The printed `wordCount`
+  matches the words on that line, which reads 19 for the demo script.
+- `## Grammar notes` lists one bullet per finding, or the line that says no
+  notes were raised.
+- `## Habit prompts` lists the daily prompt and the weekly prompt, both naming
+  the title.
+- `## Timeline` lists `record.created` and `record.transcribed`, and the
+  transcribed line sits second.
+- `## Recording` shows the duration in milliseconds, the sample rate in hertz,
+  and `1 channel` for a mono file.
+- `Record id` matches the printed id, and the export format version reads `1`.
+- The JSON file holds the same title, transcript, and ids, with keys in sorted
+  order.
+- The `lowConfidence` list is empty when every word clears the threshold, and
+  the JSON notes `reviewSuggested: false` with it.
 
 ### Step 4. Check the format gate
 
@@ -114,39 +112,40 @@ A sample run prints five items and a total of `951.3`:
 
 ### Step 2. Read the two files
 
-Open `var/food-logs/food-log-2026-12-28.md` and the JSON beside it.
+Open `var/food-logs/food-log-2026-12-28.md` and the JSON beside it, and confirm
+each line below.
 
-- [ ] Each items line names the label, the amount with two decimals, the unit,
-      the kilocalories, and the rung that answered.
-- [ ] `## Unresolved items` says none were left when the list is empty.
-- [ ] `## Daily total` shows the kilocalories, the item count, and the
-      unresolved count.
-- [ ] The closing line states the thousandth rule.
-- [ ] The JSON holds the scaled value beside the decimal value for every item
-      and for the total.
+- Each items line names the label, the amount with two decimals, the unit, the
+  kilocalories, and the rung that answered.
+- `## Unresolved items` says none were left when the list is empty.
+- `## Daily total` shows the kilocalories, the item count, and the unresolved
+  count.
+- The closing line states the thousandth rule.
+- The JSON holds the scaled value beside the decimal value for every item and
+  for the total.
 
 ### Step 3. Change one spoken line
 
 Open `scripts/demo-food-log.js`, add `and half a cup of milk` to the end of the
-first line, and run the demo again.
+first line, and run the demo again. Both files then show these lines:
 
-- [ ] A second milk entry appears at 76.8 kilocalories, which is half of a cup
-      of 240 millilitres at 0.64 kilocalories per millilitre.
-- [ ] That second milk entry reads `matched from cache`, because the first milk
-      of the run stored the row and the later lookup was served from the store.
-- [ ] The total rises by exactly the same 76.8, from `951.3` to `1028.1`.
+- A second milk entry appears at 76.8 kilocalories, which is half of a cup of
+  240 millilitres at 0.64 kilocalories per millilitre.
+- That second milk entry reads `matched from cache`, because the first milk of
+  the run stored the row and the later lookup was served from the store.
+- The total rises by exactly the same 76.8, from `951.3` to `1028.1`.
 
 Replace the added phrase with `and 1.5 cups of milk` and run the demo again.
+Both files then show these lines:
 
-- [ ] The second milk entry reads 230.4 kilocalories, and the total reads
-      `1181.7`.
+- The second milk entry reads 230.4 kilocalories, and the total reads `1181.7`.
 
 Replace the added phrase with `and one and a half cups of milk` and run the demo
-again.
+again. Both files then show these lines:
 
-- [ ] The second milk entry reads 76.8 kilocalories, the same as half a cup.
-      The spoken `and` separates two items, so the phrase `one` holds no food
-      word and the phrase `a half cups of milk` logs half a cup.
+- The second milk entry reads 76.8 kilocalories, the same as half a cup. The
+  spoken `and` separates two items, so the phrase `one` holds no food word and
+  the phrase `a half cups of milk` logs half a cup.
 
 A mixed number such as `one and a half cups` is not read as one and a half,
 because a spoken `and` separates two items in the phrase rules. A fraction is
@@ -158,18 +157,19 @@ Revert the line after the check.
 ### Step 4. Check the two unresolved reasons
 
 Add `and two slices of dragonfruit` to the first line and run the demo again.
+Both files then show these lines:
 
-- [ ] The item lands under `## Unresolved items` as `dragonfruit` with the
-      reason `unknown-food`. The slice unit is a known unit, so the label holds
-      the food word alone.
-- [ ] The daily total does not move.
+- The item lands under `## Unresolved items` as `dragonfruit` with the reason
+  `unknown-food`. The slice unit is a known unit, so the label holds the food
+  word alone.
+- The daily total does not move.
 
-Then replace that phrase with `and a cup of rice` and run the demo again.
+Then replace that phrase with `and a cup of rice` and run the demo again. Both
+files then show these lines:
 
-- [ ] The item lands under `## Unresolved items` with the reason
-      `unit-mismatch`, because a cup holds volume and the rice row is held in
-      grams.
-- [ ] The daily total still does not move.
+- The item lands under `## Unresolved items` with the reason `unit-mismatch`,
+  because a cup holds volume and the rice row is held in grams.
+- The daily total still does not move.
 
 Revert the line after the check.
 

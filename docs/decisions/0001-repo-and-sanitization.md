@@ -67,8 +67,6 @@ Every tracked text follows the same rules. That covers this record, the README,
 commit messages, code comments, issue titles and bodies, and every use case
 diagram.
 
-
-
 - Each sentence is complete and carries one idea. A bullet may stand alone as a
   sentence when its meaning is clear from the bullet above it.
 - A noun takes one plain descriptive word at most. Words of praise stacked in a
