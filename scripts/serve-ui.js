@@ -1,8 +1,16 @@
 import { loadSettings } from '../src/settings/config.js';
 import { startUiServer } from '../src/ui/ui-server.js';
 
+// The first argument sets the data root and the second sets the port, so the
+// browser checks can start one server per viewport beside each other. A run
+// without a second argument uses the port that the settings hold.
+
 const dataRoot = process.argv[2];
-const settings = loadSettings(dataRoot ? { dataRoot } : {});
+const port = Number(process.argv[3]);
+const settings = loadSettings({
+  ...(dataRoot ? { dataRoot } : {}),
+  ...(Number.isInteger(port) && port > 0 ? { ui: { port } } : {}),
+});
 const started = await startUiServer({ settings });
 
 process.stdout.write(`The preview page reads its notes from ${settings.dataRoot}.\n`);

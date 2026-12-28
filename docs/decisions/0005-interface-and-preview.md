@@ -58,12 +58,13 @@ two answered. A real capture replaces that file and keeps the page.
 
 ## The browser checks
 
-`playwright.config.js` starts its own preview server and drives the page in
-three viewports: a desktop browser, a mobile Chrome profile, and a mobile Safari
-profile. The run keeps a data root of its own inside the ignored folder
-`var/ui-artifacts`, so it never touches the notes that the preview itself reads.
-A failed check keeps a trace and a screenshot under the same folder, and the
-report opens from one command.
+`playwright.config.js` starts one preview server per viewport and drives the
+page in three viewports: a desktop browser, a mobile Chrome profile, and a
+mobile Safari profile. Each viewport holds its own port and its own data root
+inside the ignored folder `var/ui-artifacts`, so the three run at the same time
+and a run never touches the notes that the preview itself reads. A failed check
+keeps a trace and a screenshot under the same folder, and the report opens from
+one command.
 
 The node suite stays the one command that runs without a network. The browser
 checks run under their own command, and the browser binaries are installed once
@@ -78,6 +79,8 @@ all three viewports.
   wrap the same page later.
 - The installed packages, the browser binaries, and the check artifacts stay
   out of the tracked tree. The lock file is tracked, so an install repeats.
+- The three browser viewports run side by side because each holds its own data
+  root and server, so a browser run takes about as long as the slowest viewport.
 - The icon has one source image in `assets/aumemo-icon.svg`, and the favicon is
   generated from it into the ignored data root.
 - The capture step answers with a fixed sample transcript. Until the speech

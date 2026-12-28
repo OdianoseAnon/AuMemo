@@ -58,8 +58,8 @@ manual checks. The generated icon lands in the ignored data root, so the source
 image stays the only copy in the tree.
 
 Two kinds of file never enter the tracked tree. Local model weights are large
-binaries that a fresh clone does not need, and prompt artifacts are working notes
-for one session.
+binaries that a fresh clone does not need, and prompt artifacts are working
+notes for one session.
 
 ## Writing rules
 
@@ -74,11 +74,11 @@ diagram.
   checked.
 - A name describes one thing. Words are not glued together into a label to save
   space, and a hyphen joins parts only inside a file name or a branch name.
-- Prose carries no underscores and no brackets. Where a bracket pair would hold a
-  side remark, the sentence is rewritten or split in two.
+- Prose carries no underscores and no brackets. Where a bracket pair would
+  hold a side remark, the sentence is rewritten or split in two.
 - The tracked text speaks about AuMemo and about the people who use it and build
-  it. It does not describe how a document was drafted, and no outside software is
-  named as the author of a file.
+  it. It does not describe how a document was drafted, and no outside software
+  is named as the author of a file.
 - A diagram follows the same rules as prose. Actor and use case labels are full
   phrases in plain words, with no shorthand and no bracket notation.
 
@@ -91,16 +91,16 @@ the rest of the repository.
 after the first commit.
 
 - Each issue gets one branch, named for the issue, for example
-  `issue/1-record-export`. A branch with no issue behind it is renamed before the
-  first push.
+  `issue/1-record-export`. A branch with no issue behind it is renamed before
+  the first push.
 - A commit subject is a complete sentence in the imperative present, for example
   "Add the record export screen". The subject names the change, and the body,
   when it exists, says why the change was needed.
 - Work moves through a pull request even when the author merges it alone. The
   pull request body names the issue it closes, and the merge waits for the test
   harness to pass.
-- A branch is deleted once it lands, so the history stays readable and each merge
-  carries one issue.
+- A branch is deleted once it lands, so the history stays readable and each
+  merge carries one issue.
 
 ## Why prompt artifacts stay ignored
 
@@ -113,11 +113,11 @@ followed it. Those files are inputs to a session, not part of the product.
 - They can hold paths and names that belong to one machine and say nothing about
   AuMemo.
 
-Ignoring them before the first commit is the part that matters. A file removed in
-a later commit still lives in the history, so the only clean way to keep working
-notes out of the repository is to never add them. The same reasoning covers log
-files, the local editor folder, and local model weights, and all of them appear in
-`.gitignore` before anything is staged.
+Ignoring them before the first commit is the part that matters. A file removed
+in a later commit still lives in the history, so the only clean way to keep
+working notes out of the repository is to never add them. The same reasoning
+covers log files, the local editor folder, and local model weights, and all of
+them appear in `.gitignore` before anything is staged.
 
 ## Consequences
 

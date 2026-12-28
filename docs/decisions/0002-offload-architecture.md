@@ -8,9 +8,9 @@
 A spoken note arrives as an audio file on the local machine. Turning that file
 into a readable record takes several steps: read the file, ask a speech engine
 for words, drop the spoken fillers, check the sentences, pick a title and a
-preface, build a record, and write the two export files. Each step gives the same
-answer for the same input, so a test can pin it down and a later reader can
-follow it. No step asks a remote service for words or titles.
+preface, build a record, and write the two export files. Each step gives the
+same answer for the same input, so a test can pin it down and a later reader
+can follow it. No step asks a remote service for words or titles.
 
 This record names every module, the data each one holds, the rules it applies,
 and the caller of every function.
@@ -25,16 +25,16 @@ The modules sit in layers, and a layer reads only from the layers below it.
 - `src/settings/feature-flags.js` reads the flag block of the settings.
 - `src/shared/` holds helpers with no knowledge of notes: errors, time stamps,
   word splitting, and stable JSON.
-- `src/audio/` reads the audio file and turns an engine result into a transcript.
+- `src/audio/` reads the audio file and turns an engine reply into a transcript.
 - `src/text/` cleans the words and picks a title and a preface.
-- `src/records/` builds the record, the habit check-in prompts, the Markdown, the
-  JSON, and the file writes.
+- `src/records/` builds the record, the habit check-in prompts, the Markdown,
+  the JSON, and the file writes.
 - `src/pipeline/offload-pipeline.js` runs the steps in order.
 - `scripts/demo-offload.js` runs the whole chain against a real audio file.
 
 The settings module sits at the bottom because a change to a threshold or a
-folder name must touch one line and reach every caller. `docs/coding-standards.md`
-states the same rule under Settings.
+folder name must touch one line and reach every caller.
+`docs/coding-standards.md` states the same rule under Settings.
 
 ## Data structures
 
@@ -55,17 +55,18 @@ states the same rule under Settings.
     }
 
 The three audio facts are null for a format whose header is not read, such as
-`m4a`. The id is built from the file name slug and the record stamp, so a clip id
-never holds a colon or a full stop.
+`m4a`. The id is built from the file name slug and the record stamp, so a clip
+id never holds a colon or a full stop.
 
 ### The transcript
 
-`transcribeClip` in `src/audio/transcription-adapter.js` returns a frozen object:
-`engineName`, `clipId`, `text`, `segments`, `lowConfidence`, `lowConfidenceRatio`,
-`confidenceAverage`, and `reviewSuggested`. One segment holds `index`, `text`,
-`startMs`, `endMs`, `confidence`, and `words`, and one word holds `text`,
-`confidence`, and `lowConfidence`. `reviewSuggested` turns on when the share of
-low confidence words passes `transcription.maxLowConfidenceRatio`.
+`transcribeClip` in `src/audio/transcription-adapter.js` returns a frozen
+object: `engineName`, `clipId`, `text`, `segments`, `lowConfidence`,
+`lowConfidenceRatio`, `confidenceAverage`, and `reviewSuggested`. One segment
+holds `index`, `text`, `startMs`, `endMs`, `confidence`, and `words`, and one
+word holds `text`, `confidence`, and `lowConfidence`. `reviewSuggested`
+turns on when the share of low confidence words passes
+`transcription.maxLowConfidenceRatio`.
 
 ### The filler result
 
@@ -101,9 +102,9 @@ clip id, and `record.transcribed` with the engine name and the segment count.
 ### The export result
 
 `writeRecordExport` in `src/records/export-writer.js` returns `folder`,
-`markdownPath`, `jsonPath`, `markdown`, `json`, and `bytes`, which holds the byte
-length of each file. The byte lengths come from the written strings, so a test
-can compare them against the files on disk.
+`markdownPath`, `jsonPath`, `markdown`, `json`, and `bytes`, which holds the
+byte length of each file. The byte lengths come from the written strings, so a
+test can compare them against the files on disk.
 
 ## Algorithms
 
@@ -116,22 +117,23 @@ the chunk bodies, padding an odd chunk size by one byte. The duration in
 milliseconds is the data size times one thousand divided by the byte rate,
 rounded to the nearest whole millisecond. A buffer without the `RIFF` and `WAVE`
 marks or without either chunk fails with a named error code. A format such as
-`m4a` is not read, so its clip descriptor carries null for the three audio facts.
+`m4a` is not read, so its clip descriptor carries null for the three audio
+facts.
 
 ### Filler removal
 
-1. `buildFillerPhraseList` merges the phrase list and the single word list, drops
-   repeats, and sorts the result by word count from long to short, then by word.
-   The long phrase is tried first, so `you know` leaves as one removal and never
-   as two.
+1. `buildFillerPhraseList` merges the phrase list and the single word list,
+   drops repeats, and sorts the result by word count from long to short, then
+   by word. The long phrase is tried first, so `you know` leaves as one removal
+   and never as two.
 2. The source text is split into word tokens with their start index.
 3. At each token, the first phrase that matches wins and the scanner steps over
    the whole phrase. Every match becomes a removal record and a source span.
 4. The spans are cut out of the source text in one pass.
-5. `tidyAfterRemoval` repairs the joins: it collapses spaces, pulls a punctuation
-   mark back to the word it follows, collapses a run of marks to the strongest
-   one, trims leading marks, capitalises the letter after a sentence mark, and
-   capitalises the first letter.
+5. `tidyAfterRemoval` repairs the joins: it collapses spaces, pulls a
+   punctuation mark back to the word it follows, collapses a run of marks to
+   the strongest one, trims leading marks, capitalises the letter after a
+   sentence mark, and capitalises the first letter.
 
 ### Grammar heuristics
 
@@ -169,8 +171,9 @@ frequency and once for the sentence count.
 
 - `termFrequency` is the word count divided by the count of all candidate word
   occurrences.
-- `spreadWeight` is one plus the share of sentences that hold the word, so a word
-  that reaches several sentences outranks a word repeated inside one sentence.
+- `spreadWeight` is one plus the share of sentences that hold the word, so a
+  word that reaches several sentences outranks a word repeated inside one
+  sentence.
 - `positionWeight` is `titling.positionDecay` raised to the index of the first
   sentence that holds the word, so an early mention outranks a late one at equal
   count.
@@ -242,9 +245,9 @@ the nutrition cache lifetime, and the flag block.
 - `AppError` carries a code, a message, and a details object, so a test can
   assert on one code. `isAppError` tells a handled failure from an unexpected
   one, and `fail` throws a named error in one line.
-- `toDate`, `toIsoTime`, `toDateOnly`, and `formatStamp` turn any time value into
-  the one shape each caller needs. `formatStamp` replaces the colon and the full
-  stop, so a stamp can sit inside a file name. Callers: `ingestAudio`,
+- `toDate`, `toIsoTime`, `toDateOnly`, and `formatStamp` turn any time value
+  into the one shape each caller needs. `formatStamp` replaces the colon and
+  the full stop, so a stamp can sit inside a file name. Callers: `ingestAudio`,
   `buildClipId`, `buildRecord`, `addRecordEvent`, `buildRecordFilePaths`,
   `buildHabitPrompts`, and the food log export.
 - `normaliseWhitespace`, `tokeniseWords`, `splitIntoSentences`, and
@@ -274,12 +277,14 @@ the nutrition cache lifetime, and the flag block.
 
 - `assertEngineContract` checks the name, `supportsFormat`, and `transcribe`
   members and fails with `transcription.engine-invalid`,
-  `transcription.engine-name-missing`, `transcription.engine-format-check-missing`,
-  or `transcription.engine-transcribe-missing`. Callers: the registry `register`
+  `transcription.engine-name-missing`,
+  `transcription.engine-format-check-missing`, or
+  `transcription.engine-transcribe-missing`. Callers: the registry `register`
   method, `transcribeClip`, and `createScriptedEngine`.
-- `createEngineRegistry` keeps engines by name and exposes `register`, `resolve`,
-  `has`, and `list`. `resolve` fails with `transcription.engine-unknown`.
-  Callers: entry points that choose an engine, and the adapter test.
+- `createEngineRegistry` keeps engines by name and exposes `register`,
+  `resolve`, `has`, and `list`. `resolve` fails with
+  `transcription.engine-unknown`. Callers: entry points that choose an engine,
+  and the adapter test.
 - `normaliseTranscript` drops segments below `transcription.segmentThreshold`,
   marks words below `transcription.wordThreshold`, joins the kept text, and
   counts the low confidence words and the average confidence. It fails with
@@ -346,14 +351,14 @@ the nutrition cache lifetime, and the flag block.
 
 - `buildRecord` takes the clip, the transcript, the grammar analysis, the
   extractive summary, the settings, and the time, and returns the record. It
-  copies the clip facts, trims the segment list to the export fields, records the
-  low confidence words, and adds the two timeline events. Callers:
+  copies the clip facts, trims the segment list to the export fields, records
+  the low confidence words, and adds the two timeline events. Callers:
   `runOffloadPipeline` and the record test.
 - `addRecordEvent` returns a copy of the record with one more event and fails
   with `record.event-type-missing` when the type is empty. Callers: the record
   test and any later screen that marks a note as done.
-- `listRecordEvents` returns the timeline as `at type` lines. Callers: the record
-  test.
+- `listRecordEvents` returns the timeline as `at type` lines. Callers: the
+  record test.
 
 ### `src/records/record-markdown.js`
 
@@ -415,14 +420,14 @@ a caller can show one message per code.
 
 | Path | Holds |
 | --- | --- |
-| `src/settings/config.js` | Format table, default settings, merge, load, path resolution |
-| `src/settings/feature-flags.js` | Flag readers and the gate for a flagged epic |
+| `src/settings/config.js` | Format table, defaults, merge, load, paths |
+| `src/settings/feature-flags.js` | Flag readers and the epic gate |
 | `src/shared/app-error.js` | The error class and its two helpers |
 | `src/shared/time.js` | Time normalisation and the file name stamp |
 | `src/shared/text-utils.js` | Whitespace, words, sentences, first letter |
 | `src/shared/json-utils.js` | Deep key sort and stable JSON text |
-| `src/audio/audio-ingest.js` | Format detection, WAV header, clip id, ingest checks |
-| `src/audio/transcription-adapter.js` | Engine contract, registry, transcript filter |
+| `src/audio/audio-ingest.js` | Format check, WAV header, clip id, ingest |
+| `src/audio/transcription-adapter.js` | Engine contract, registry, filter |
 | `src/audio/scripted-engine.js` | Replay engine for tests and the demo |
 | `src/text/filler-removal.js` | Phrase list, span removal, tidy pass |
 | `src/text/grammar-heuristics.js` | Six checks, summary, code list |
