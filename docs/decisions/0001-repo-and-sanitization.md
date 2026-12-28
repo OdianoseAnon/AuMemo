@@ -63,7 +63,7 @@ the rest of the repository.
 after the first commit.
 
 - Each issue gets one branch, named for the issue, for example
-  `issue/3-record-export`. A branch with no issue behind it is renamed before the
+  `issue/1-record-export`. A branch with no issue behind it is renamed before the
   first push.
 - A commit subject is a complete sentence in the imperative present, for example
   "Add the record export screen". The subject names the change, and the body,
