@@ -175,12 +175,16 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The fourteen files hold 85 tests and all of them
+1. Run `npm run test:unit`. The fifteen files hold 90 tests and all of them
    pass in about one second.
 2. Run `npm run test:integration`. The four files hold 23 tests and all of them
    pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 112 tests, 112 passing, and 0 failing.
+4. Run `npm test`. One line reports 117 tests, 117 passing, and 0 failing.
+
+The unit run also scans every tracked page against the writing rules in
+decision 0001, so a long line, a stray bracket, a word of praise, or a named
+outside tool fails the suite before a review sees it.
 
 ## Part four: the interface preview
 
@@ -206,16 +210,17 @@ without a device build and without recording hardware.
    and no score appears anywhere.
 
 The preview reads the same data root as the demo scripts, so an entry made here
-sits beside the records that the demo wrote. A second argument sets another data
-root, for example `node scripts/serve-ui.js var/preview`.
+sits beside the records that the demo wrote. The first argument sets another
+data root, for example `node scripts/serve-ui.js var/preview`, and the second
+sets the port, for example `node scripts/serve-ui.js var/preview 4180`.
 
 ### The browser checks
 
 1. Install the browser binaries once with `npx playwright install chromium
    webkit`.
-2. Run `npm run test:ui`. The run starts its own preview server, drives the page
-   in a desktop browser, a mobile Chrome profile, and a mobile Safari profile,
-   and reports fifteen passing checks.
+2. Run `npm run test:ui`. The run starts one preview server per viewport, drives
+   the page in a desktop browser, a mobile Chrome profile, and a mobile Safari
+   profile, and reports fifteen passing checks.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
 4. Run `npm run test:ui:report` to open the report of the last run.
@@ -223,9 +228,11 @@ root, for example `node scripts/serve-ui.js var/preview`.
    name. The same checks run from there when the browser check extension is
    installed.
 
-The run keeps its traces, its screenshots, its report, and its own data root
-under `var/ui-artifacts`, which git ignores. A failed check prints the path of
-its trace, and `npx playwright show-trace` opens that file.
+The run keeps its traces, its screenshots, its report, and one data root per
+viewport under `var/ui-artifacts`, which git ignores. The three viewports run at
+the same time on the ports after the one in the settings, and a viewport never
+reads a note that another one wrote. A failed check prints the path of its
+trace, and `npx playwright show-trace` opens that file.
 
 ### A device check without the full studio
 

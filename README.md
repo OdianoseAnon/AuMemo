@@ -1,8 +1,8 @@
 # AuMemo
 
 AuMemo turns a spoken note into a written record that is easy to read later.
-Recordings stay on the local machine from capture to export. This page states the
-goal, the ground rules, and where the detail lives.
+Recordings stay on the local machine from capture to export. This page states
+the goal, the ground rules, and where the detail lives.
 
 ## What the project does
 
@@ -10,12 +10,12 @@ The issue list holds the detail. The short version follows.
 
 1. A voice memo is captured and transcribed on the local machine, and spoken
    fillers are removed from the text.
-2. The transcript is analyzed for parts of speech and sentence structure, and a
-   topic title and a short preface are taken from the words already in the entry.
-3. An entry can be downloaded as a readable document, and a habit check-in can be
-   marked by hand on a timeline.
-4. A later stage reads a meal from speech, looks calories up in a fixed table, and
-   reports the intake for a day.
+2. The transcript is analyzed for parts of speech and sentence structure, and
+   a topic title and a short preface are taken from the words in the entry.
+3. An entry can be downloaded as a readable document, and a habit check-in
+   can be marked by hand on a timeline.
+4. A later stage reads a meal from speech, looks calories up in a fixed table,
+   and reports the intake for a day.
 
 ## Ground rules
 
@@ -38,8 +38,8 @@ The issue list holds the detail. The short version follows.
   follows and the preview loop that shows it on the local machine.
 - `docs/manual-verification.md` holds the steps that check both chains against
   real files, and the steps that open the preview page and its browser checks.
-- The issue list carries every requirement, including one backlog item that waits
-  for the others.
+- The issue list carries every requirement, including one backlog item that
+  waits for the others.
 
 ## Running the project
 
@@ -50,7 +50,8 @@ The issue list holds the detail. The short version follows.
     npm run demo:food-log
 
 The preview script serves the page on `http://127.0.0.1:4173`, and the browser
-checks drive that page in a desktop and two mobile viewports. The browser
+checks drive that page in a desktop and two mobile viewports, each on its own
+port and its own data root so the three run at the same time. The browser
 binaries are installed once with `npx playwright install chromium webkit`. The
 two demo scripts write their files under `var`, which git ignores. The food log
 demo turns the flag on for its own run. The default in
@@ -62,5 +63,6 @@ The note chain runs end to end, from an audio file through the transcript, the
 text cleanup, the grammar notes, the title, and the two exported files. The food
 log chain runs end to end behind a flag. The preview page shows the capture
 view, the entries, and the timeline from the same records, and the browser
-checks cover it in three viewports. The test harness holds 112 tests over twenty
-files and needs no network. The native shell and the speech engine come next.
+checks cover it in three viewports. The test harness holds 117 tests over
+twenty-one files and needs no network. The native shell and the speech engine
+come next.

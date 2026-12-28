@@ -1,10 +1,10 @@
 # Coding Standards
 
-This page carries the rules that every file in AuMemo follows. The writing rules
-in `docs/decisions/0001-repo-and-sanitization.md` apply here as well, so this page
-covers how code is shaped rather than how a sentence is built. Issue #5 tracks the
-work of keeping this page and the code in step, and a rule that changes lands
-through that issue.
+This page carries the rules that every file in AuMemo follows. The writing
+rules in `docs/decisions/0001-repo-and-sanitization.md` apply here as well, so
+this page covers how code is shaped rather than how a sentence is built. Issue
+#5 tracks the work of keeping this page and the code in step, and a rule that
+changes lands through that issue.
 
 ## Names
 
@@ -22,16 +22,16 @@ through that issue.
   that, the parts become functions of their own.
 - A function takes three inputs at most. A fourth input means the values belong
   together in a small record that has a name.
-- A function returns a value or reports a failure through one path. It does not do
-  both at once.
+- A function returns a value or reports a failure through one path. It does
+  not do both at once.
 
 ## Comments
 
 - A comment says why the code does something. It does not repeat what the next
   line already says.
 - A comment is a complete sentence, and it ends with a full stop.
-- A function that other modules call carries a short note that says what it reads
-  and what it returns.
+- A function that other modules call carries a short note that says what it
+  reads and what it returns.
 
 ## Settings
 
@@ -48,11 +48,11 @@ through that issue.
 
 ## Icons
 
-Every application in this repository ships an icon that the build generates from
-one source image. A browser page carries a favicon for its tab, and a native build
-carries an application icon for its window and its launcher. A contributor
-regenerates the icon where the build runs, so the source image stays the only copy
-in the tree.
+Every application in this repository ships an icon that the build generates
+from one source image. A browser page carries a favicon for its tab, and a
+native build carries an application icon for its window and its launcher. A
+contributor regenerates the icon where the build runs, so the source image
+stays the only copy in the tree.
 
 ## Tests
 
@@ -60,11 +60,11 @@ in the tree.
   behaviour.
 - A test prepares its own data and leaves the machine as it found it.
 - The suite runs with one command and needs no network access.
-- A test that reads sample audio or sample text takes it from the repository, so a
-  fresh clone can run the suite.
+- A test that reads sample audio or sample text takes it from the repository,
+  so a fresh clone can run the suite.
 
 ## Review
 
 A change is ready when a reader can follow it without asking a question. That
-means the names carry the meaning, the functions stay small, the settings stay in
-one place, and the tests say what the code promises.
+means the names carry the meaning, the functions stay small, the settings stay
+in one place, and the tests say what the code promises.

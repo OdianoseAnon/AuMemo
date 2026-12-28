@@ -145,8 +145,9 @@ one half up step, so a single rounding error cannot grow across conversions.
    semicolon, or the words `and`, `plus`, and `with`.
 2. Each phrase is tokenised, and `parseQuantity` reads the leading quantity:
    a number word, a numeric literal, `hundred` as a scale, and a fraction word
-   such as `half`, `quarter`, or `third`. The pattern `and a half` and a bare `a`
-   before a fraction continue the same amount, so `one and a half` gives 1500.
+   such as `half`, `quarter`, or `third`. The pattern `and a half` and a bare
+   `a` before a fraction continue the same amount, so `one and a half` gives
+   1500.
    That rule holds inside one phrase, and step one runs before it, so a spoken
    `and` splits the phrase first. Consequences states the limit that follows.
 3. An article such as `a`, `an`, `some`, `the`, or `my` ahead of a quantity is
@@ -167,8 +168,8 @@ source, and a local table. `lookup` walks three rungs in this order.
 1. The cache. A fresh entry returns with the source `cache` and raises
    `cacheHits`.
 2. The remote source, when one was supplied. A well formed entry is cached and
-   returns with the source `remote` and raises `remoteHits`. A thrown error, or a
-   reply that `mapFoodEntry` refuses, raises `remoteFailures` and the rung is
+   returns with the source `remote` and raises `remoteHits`. A thrown error, or
+   a reply that `mapFoodEntry` refuses, raises `remoteFailures` and the rung is
    left uncached, so a malformed reply never poisons a later lookup.
 3. The local table. A row is cached and returns with the source `local`, and
    raises `localFallbacks` when a remote call was attempted first.
@@ -223,8 +224,9 @@ two files for the report date, such as `food-log-2026-12-28.md` and
 
 ### `src/meals/unit-conversion.js`
 
-- `describeUnit` returns the row for one unit and fails with `units.unknown-unit`.
-  Callers: `convertAmount`, `describeConversion`, and the arithmetic test.
+- `describeUnit` returns the row for one unit and fails with
+  `units.unknown-unit`. Callers: `convertAmount`, `describeConversion`, and the
+  arithmetic test.
 - `resolveUnitWord` maps a spoken word to a unit name or null. Callers:
   `normaliseMealTranscript` and the arithmetic test.
 - `convertAmount` converts a scaled amount between two units of one dimension.
@@ -266,8 +268,8 @@ two files for the report date, such as `food-log-2026-12-28.md` and
   `nutrition.entry-kcal-missing`. Callers: `createNutritionSource` and the
   caching test.
 - `createNutritionSource` returns the lookup object with `lookup`, `lookupMany`,
-  `getStatistics`, and `clearCache`. Callers: `createBundledNutritionSource`, the
-  meal pipeline test, and the caching test.
+  `getStatistics`, and `clearCache`. Callers:
+  `createBundledNutritionSource`, the meal pipeline test, and the caching test.
 - `createBundledNutritionSource` builds the same object over the bundled table.
   Callers: the demo script, the meal pipeline test, and the caching test.
 
@@ -286,23 +288,24 @@ two files for the report date, such as `food-log-2026-12-28.md` and
   `writeFoodLogExport` and the food log end to end test.
 - `buildFoodLogFilePaths` returns the folder and the two dated paths. Callers:
   `writeFoodLogExport` and the food log end to end test.
-- `writeFoodLogExport` writes both files through the given writer and returns the
-  paths and byte lengths. Callers: `runCalorieEpic` and the food log end to end
-  test.
+- `writeFoodLogExport` writes both files through the given writer and returns
+  the paths and byte lengths. Callers: `runCalorieEpic` and the food log end to
+  end test.
 
 ### `src/meals/meal-pipeline.js`
 
-- `logMealFromTranscript` checks the flag and the source, logs one transcript, and
-  returns the items and the unknown entries. Callers: `runCalorieEpic`, the meal
-  pipeline test, and the demo script through the driver.
+- `logMealFromTranscript` checks the flag and the source, logs one transcript,
+  and returns the items and the unknown entries. Callers: `runCalorieEpic`, the
+  meal pipeline test, and the demo script through the driver.
 - `runCalorieEpic` checks the flag and the source, logs every transcript, builds
-  the day report, and writes the export when a writer is given. Callers: the meal
-  pipeline test, the food log end to end test, and the demo script.
+  the day report, and writes the export when a writer is given. Callers: the
+  meal pipeline test, the food log end to end test, and the demo script.
 
 ## Cross file interactions
 
 1. `runCalorieEpic` checks the flag through `requireFeature`, checks the source
-   through its own guard, then calls `logMealFromTranscript` for each transcript.
+   through its own guard, then calls `logMealFromTranscript` for each
+   transcript.
 2. `logMealFromTranscript` calls `normaliseMealTranscript`, which calls
    `parseQuantity`, `resolveUnitWord`, and `singulariseWord`.
 3. Each parsed food token goes to `source.lookup`. The source reads
@@ -322,9 +325,9 @@ to one step.
 
 | Path | Holds |
 | --- | --- |
-| `src/meals/exact-arithmetic.js` | Thousandth scale, half up divide, scaled operators |
-| `src/meals/unit-conversion.js` | Unit table, alias table, convert and describe |
-| `src/meals/meal-tokens.js` | Phrase split, quantity parse, singularise, normalise |
+| `src/meals/exact-arithmetic.js` | Thousandth scale, half up divide, sums |
+| `src/meals/unit-conversion.js` | Unit table, alias table, convert, describe |
+| `src/meals/meal-tokens.js` | Phrase split, quantity parse, singularise |
 | `src/meals/nutrition-cache.js` | Timed token store |
 | `src/meals/nutrition-table.js` | Twelve bundled food rows |
 | `src/meals/nutrition-source.js` | Token check, entry check, source ladder |
@@ -335,16 +338,17 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 95 tests over 17 files. The three
+The suite runs with `node --test` and holds 117 tests over 21 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The twelve files under `tests/unit/` cover settings, ingest, the adapter, filler
-removal, grammar heuristics, titling, the record builder, the record exports,
-the arithmetic, the meal tokens, the cache, and the intake totals. They run in
-about a second and name the exact function that broke.
+The fifteen files under `tests/unit/` cover settings, ingest, the adapter,
+filler removal, grammar heuristics, titling, the record builder, the record
+exports, the arithmetic, the meal tokens, the cache, the intake totals, the
+icon build, the writing rules, and the view models. They run in about a
+second and name the exact function that broke.
 
 - A slip in the arithmetic rules shows up as one thousandth in one item, and
   after a day of items it shows as a wrong total in the log a person reads. The
@@ -367,8 +371,9 @@ about a second and name the exact function that broke.
 
 ### Integration tests
 
-The three files under `tests/integration/` join modules with a fake remote, a
-scripted engine, and a stand in writer, so no network and no disk is touched.
+The four files under `tests/integration/` join modules with a fake remote, a
+scripted engine, and a stand in writer, so no network call is made, and the
+preview server test holds its files in a temporary data root that it removes.
 
 - The meal pipeline test guards the flag gate. Without it, a half built epic
   would run in every build while the nutrition table is still short. The same
@@ -383,6 +388,10 @@ scripted engine, and a stand in writer, so no network and no disk is touched.
   test sends a broken entry first and checks the local row answers next.
 - The offload pipeline test guards the stage order, so a step that returns early
   leaves a record with no title or no finding list.
+- The preview server test guards the page routes, the download routes, the
+  audio route, and the check-in route. It sends a path that climbs out of the
+  source folder and a check-in with a bad date, and checks that each answer
+  carries the status that the page expects.
 
 ### End to end tests
 

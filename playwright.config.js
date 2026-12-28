@@ -2,21 +2,32 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { defaultSettings, loadSettings } from './src/settings/config.js';
 
-// The browser checks drive the preview page in three viewports. They read and
-// write their own data root inside the ignored artifact folder, so a run never
-// touches the notes that the preview itself reads, and the run starts its own
-// server because that server holds the run's data root.
+// The browser checks drive the preview page in three viewports. Each viewport
+// holds a data root and a server of its own inside the ignored artifact folder,
+// so a run never touches the notes that the preview itself reads and the three
+// viewports run at the same time.
 
 const artifacts = path.join(defaultSettings.dataRoot, defaultSettings.ui.artifactFolder);
-const browserDataRoot = path.join(artifacts, 'data');
-const settings = loadSettings({ dataRoot: browserDataRoot });
-const baseUrl = `http://${settings.ui.host}:${settings.ui.port}`;
+const viewports = [
+  { name: 'desktop-chromium', device: 'Desktop Chrome' },
+  { name: 'mobile-chrome', device: 'Pixel 7' },
+  { name: 'mobile-safari', device: 'iPhone 13' },
+];
+
+// A viewport takes the next port after the one the settings hold, so the ports
+// stay in one place and two viewports never answer on the same address.
+const runs = viewports.map((viewport, index) => {
+  const dataRoot = path.join(artifacts, 'data', viewport.name);
+  const settings = loadSettings({ dataRoot, ui: { port: defaultSettings.ui.port + index } });
+  return { ...viewport, dataRoot, port: settings.ui.port, url: `http://${settings.ui.host}:${settings.ui.port}` };
+});
 
 export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.js',
+  // The checks of one viewport share its data root, so they run in one worker.
+  // The three viewports hold separate roots, so they run side by side.
   fullyParallel: false,
-  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: [
@@ -25,20 +36,18 @@ export default defineConfig({
   ],
   outputDir: path.join(artifacts, 'runs'),
   use: {
-    baseURL: baseUrl,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'off',
   },
-  projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
-    { name: 'mobile-safari', use: { ...devices['iPhone 13'] } },
-  ],
-  webServer: {
-    command: `node scripts/serve-ui.js ${browserDataRoot}`,
-    url: baseUrl,
+  projects: runs.map((run) => ({
+    name: run.name,
+    use: { ...devices[run.device], baseURL: run.url },
+  })),
+  webServer: runs.map((run) => ({
+    command: `node scripts/serve-ui.js ${run.dataRoot} ${run.port}`,
+    url: run.url,
     reuseExistingServer: false,
     timeout: 30000,
-  },
+  })),
 });
