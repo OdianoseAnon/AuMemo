@@ -29,10 +29,29 @@ The issue list holds the detail. The short version follows.
 
 - `docs/decisions/0001-repo-and-sanitization.md` records the layout, the writing
   rules, and the branch workflow.
+- `docs/decisions/0002-offload-architecture.md` records the note chain, from the
+  audio file to the record export.
+- `docs/decisions/0003-calorie-epic-and-testing.md` records the food log chain
+  and the test layers.
+- `docs/manual-verification.md` holds the steps that check both chains against
+  real files.
 - The issue list carries every requirement, including one backlog item that waits
   for the others.
 
+## Running the project
+
+    npm test
+    npm run demo:offload -- var/sample-note.wav
+    npm run demo:food-log
+
+The two demo scripts write their files under `var`, which git ignores. The food
+log demo turns the flag on for its own run. The default in
+`src/settings/config.js` keeps the flag off.
+
 ## Status
 
-Nothing has been built yet. The first commit holds this page, the ignore rules,
-and the first decision record.
+The note chain runs end to end, from an audio file through the transcript, the
+text cleanup, the grammar notes, the title, and the two exported files. The food
+log chain runs end to end behind a flag. The test harness holds 95 tests over
+seventeen files and needs no network. The recording screen and the speech engine
+come next.
