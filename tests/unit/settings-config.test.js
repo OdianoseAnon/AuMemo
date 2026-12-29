@@ -10,6 +10,7 @@ import {
   mergeSettings,
   resolveDataPath,
   resolveExportFolder,
+  resolveModelPath,
 } from '../../src/settings/config.js';
 import { isFeatureEnabled, listFlags, requireFeature } from '../../src/settings/feature-flags.js';
 import playwrightConfig from '../../playwright.config.js';
@@ -25,6 +26,11 @@ test('the default settings are frozen and hold every section', () => {
   assert.ok(defaultSettings.fillers.phrases.includes('you know'));
   assert.equal(defaultSettings.export.recordsFolder, 'records');
   assert.equal(defaultSettings.export.foodLogFolder, 'food-logs');
+  assert.equal(defaultSettings.modelRoot, 'models');
+  assert.equal(defaultSettings.transcription.local.name, 'local-speech');
+  assert.equal(defaultSettings.transcription.local.modelFileName, 'ggml-base.en.bin');
+  assert.equal(defaultSettings.transcription.fallback.name, 'scripted-preview');
+  assert.equal(defaultSettings.recordings.maxNameAttempts, 100);
 });
 
 test('an override merges into the defaults without touching them', () => {
@@ -49,6 +55,7 @@ test('format specs and export folders come from the same place', () => {
   assert.equal(resolveExportFolder(defaultSettings, 'food-logs'), path.resolve('var', 'food-logs'));
   assert.throws(() => resolveExportFolder(defaultSettings, 'photos'), { code: 'settings.unknown-export-kind' });
   assert.equal(resolveDataPath(defaultSettings, 'recordings', 'note.wav'), path.resolve('var', 'recordings', 'note.wav'));
+  assert.equal(resolveModelPath(defaultSettings, 'ggml-base.en.bin'), path.resolve('models', 'ggml-base.en.bin'));
 });
 
 test('the browser checks take their folders and ready timeout from the settings', () => {

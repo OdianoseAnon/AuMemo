@@ -33,6 +33,12 @@ const unfinishedReasons = new Map([
   ['audio.unsupported-format', 'The recording arrived in a format that the ingest step does not read'],
   ['transcription.empty-result', 'The words of the recording came back empty'],
   ['transcription.below-threshold', 'The words of the recording came back too unclear to keep'],
+  ['transcription.weights-missing', 'The local speech engine needs its model file in the models folder'],
+  ['transcription.runtime-failed', 'The local speech engine did not answer'],
+  ['transcription.runtime-timeout', 'The local speech engine took too long to answer'],
+  ['transcription.runtime-output-invalid', 'The local speech engine answered with words that could not be read'],
+  ['transcription.no-engine-ready', 'No speech engine was ready to read the recording'],
+  ['capture.name-taken', 'Every recording name in the same millisecond was taken'],
   ['capture.write-failed', 'The recording could not be written to the data folder'],
 ]);
 

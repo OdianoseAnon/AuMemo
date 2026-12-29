@@ -22,7 +22,9 @@ async function seedNote(page) {
   });
   expect(response.status()).toBe(200);
   await page.goto('/');
-  return page.locator('.entry').first();
+  const entry = page.locator('.entry').first();
+  await expect(entry).toBeVisible();
+  return entry;
 }
 
 test('the page opens on the capture view with a record trigger and a tabular elapsed timer', async ({ page }) => {

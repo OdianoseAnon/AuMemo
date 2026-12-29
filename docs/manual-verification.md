@@ -12,11 +12,12 @@ The repository holds the modules under `src/` and the two demo scripts under
 `scripts/`. There is no native recording screen yet, so the first step captures
 audio with any recorder the device or the emulator already provides and copies
 the file onto the computer. The preview page in part four records a note through
-the browser microphone and replays a stored transcript for its words through the
-same path. The demo script replays a stored transcript for the words, so the
+the browser microphone and takes its words from the local speech engine while
+its model file sits in the ignored `models` folder, and from the scripted engine
+otherwise. The demo script replays a stored transcript for the words, so the
 words in the record come from the demo script and the format, the duration, the
 sample rate, and the channel count come from the audio file itself. A real
-speech engine takes the place of the replay engine later through the same three
+speech engine takes the place of the replay engine through the same three
 members.
 
 ## Part one: a spoken note
@@ -175,12 +176,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The sixteen files hold 97 tests and all of them
+1. Run `npm run test:unit`. The seventeen files hold 107 tests and all of them
    pass in about one second.
-2. Run `npm run test:integration`. The five files hold 28 tests and all of them
+2. Run `npm run test:integration`. The five files hold 35 tests and all of them
    pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 129 tests, 129 passing, and 0 failing.
+4. Run `npm test`. One line reports 146 tests, 146 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -217,7 +218,19 @@ without a device build.
 The preview reads the same data root as the demo scripts, so an entry made here
 sits beside the records that the demo wrote. The first argument sets another
 data root, for example `node scripts/serve-ui.js var/preview`, and the second
-sets the port, for example `node scripts/serve-ui.js var/preview 4180`.
+sets the port, for example `node scripts/serve-ui.js var/preview 4180`. The
+third argument sets the model folder, so a check can point the preview at an
+empty folder.
+
+The preview takes its words from the local speech engine while its model file
+sits in the ignored `models` folder, and from the scripted engine otherwise. A
+fresh clone holds no weights, so a recorded note reads the sample transcript and
+every step above stays the same from one machine to the next. To try the local
+engine, install a speech runtime, put its model file under `models` as
+`ggml-base.en.bin`, and record a note. The runtime name lives in
+`transcription.local.runtime` of `src/settings/config.js` and reads
+`whisper-cli` by default. The engine writes the word list under
+`var/transcripts` and removes the file once the record holds the words.
 
 ### The browser checks
 
@@ -227,7 +240,9 @@ sets the port, for example `node scripts/serve-ui.js var/preview 4180`.
    the page in a desktop browser, a mobile Chrome profile, and a mobile Safari
    profile, and reports eighteen passing checks. The two chromium viewports
    record through a fake capture device, and the mobile Safari profile shows the
-   one plain sentence instead.
+   one plain sentence instead. Each viewport reads its model weights from an
+   empty folder under its own data root, so a check records through the scripted
+   engine even on a machine that holds a speech model.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
 4. Run `npm run test:ui:report` to open the report of the last run.
