@@ -338,17 +338,17 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 118 tests over 21 files. The three
+The suite runs with `node --test` and holds 129 tests over 23 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The fifteen files under `tests/unit/` cover settings, ingest, the adapter,
+The sixteen files under `tests/unit/` cover settings, ingest, the adapter,
 filler removal, grammar heuristics, titling, the record builder, the record
 exports, the arithmetic, the meal tokens, the cache, the intake totals, the
-icon build, the writing rules, and the view models. They run in about a
-second and name the exact function that broke.
+icon build, the capture view, the writing rules, and the view models. They run
+in about a second and name the exact function that broke.
 
 - A slip in the arithmetic rules shows up as one thousandth in one item, and
   after a day of items it shows as a wrong total in the log a person reads. The
@@ -368,12 +368,17 @@ second and name the exact function that broke.
   because a bad override reaches a caller that expected a frozen object.
 - A slip in the record export shows up as a wrong word in a shared file, such as
   `1 channels`, which is why the export test reads the exact fact lines.
+- A slip in the capture view shows up as a clip that the ingest step cannot read
+  or as a sentence that blames the wrong thing. The test encodes a recording
+  and reads it back through the ingest header parser, so the wave bytes that the
+  page writes and the header that the server reads stay in step.
 
 ### Integration tests
 
-The four files under `tests/integration/` join modules with a fake remote, a
+The five files under `tests/integration/` join modules with a fake remote, a
 scripted engine, and a stand in writer, so no network call is made, and the
-preview server test holds its files in a temporary data root that it removes.
+tests that touch a data root hold their files in a temporary folder that they
+remove.
 
 - The meal pipeline test guards the flag gate. Without it, a half built epic
   would run in every build while the nutrition table is still short. The same
@@ -389,9 +394,14 @@ preview server test holds its files in a temporary data root that it removes.
 - The offload pipeline test guards the stage order, so a step that returns early
   leaves a record with no title or no finding list.
 - The preview server test guards the page routes, the download routes, the
-  audio route, and the check-in route. It sends a path that climbs out of the
-  source folder and a check-in with a bad date, and checks that each answer
-  carries the status that the page expects.
+  audio route, the check-in route, and the capture route. It sends a path that
+  climbs out of the source folder, a check-in with a bad date, a capture that
+  carries no sound, and a recording too short to keep, and checks that each
+  answer carries the status that the page expects.
+- The capture boundary test guards a capture that stops before the note is
+  finished. A transcript below the confidence threshold or a recording shorter
+  than the shortest note keeps the clip in the recordings folder and writes no
+  record, so the sound of a note is never lost.
 
 ### End to end tests
 

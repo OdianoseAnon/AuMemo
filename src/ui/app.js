@@ -1,8 +1,28 @@
 // The page draws what the server sends and reports a press back to it. Every
-// rule about how a note reads lives in the view models beside this file, so the
-// script holds no wording of its own beyond a status line.
+// rule about how a note reads lives in the view models beside this file, and
+// every sentence about a recording lives in the capture view, so the script
+// holds no wording of its own beyond a status line.
 
-const state = { tickMs: 100, recording: false, startedAt: 0, ticker: null, theme: 'system' };
+import {
+  captureSaveFailureSentence,
+  captureStartFailureSentence,
+  captureUnavailableSentence,
+  encodeWavBytes,
+  mixChannels,
+  supportsCapture,
+} from '/src/ui/capture-view.js';
+
+const state = {
+  tickMs: 100,
+  recording: false,
+  startedAt: 0,
+  ticker: null,
+  theme: 'system',
+  recorder: null,
+  stream: null,
+  chunks: [],
+  saving: false,
+};
 const storedThemeKey = 'aumemo-theme';
 
 function byId(id) {
@@ -94,18 +114,112 @@ function stopTimer() {
   trigger.textContent = 'Record a note';
 }
 
-async function captureNote() {
-  if (state.recording) return;
+function canRecordHere() {
+  return supportsCapture({
+    hasRecorder: typeof window.MediaRecorder === 'function',
+    hasDeviceAccess: typeof navigator.mediaDevices?.getUserMedia === 'function',
+  });
+}
+
+function showCaptureUnavailable() {
+  const trigger = byId('record-trigger');
+  trigger.disabled = true;
+  trigger.setAttribute('aria-disabled', 'true');
+  setStatus(captureUnavailableSentence());
+}
+
+function releaseStream() {
+  for (const track of state.stream?.getTracks() ?? []) track.stop();
+  state.stream = null;
+}
+
+async function beginCapture() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  state.stream = stream;
+  state.chunks = [];
+  const recorder = new MediaRecorder(stream);
+  recorder.addEventListener('dataavailable', (event) => {
+    if (event.data.size > 0) state.chunks.push(event.data);
+  });
+  recorder.addEventListener('stop', () => receiveRecording(recorder.mimeType));
+  state.recorder = recorder;
+  recorder.start();
   startTimer();
   setStatus('Recording the note.');
+}
+
+// One press starts the recorder and the next press stops it, so the person
+// decides where the note ends and the page says what is happening meanwhile.
+async function captureNote() {
+  if (state.saving) return;
+  if (state.recording) {
+    setStatus('Saving the note.');
+    if (state.recorder?.state === 'recording') state.recorder.stop();
+    return;
+  }
+  if (!canRecordHere()) return showCaptureUnavailable();
   try {
-    const payload = await requestJson('/api/capture', {});
+    await beginCapture();
+  } catch {
     stopTimer();
-    renderPage(payload);
+    releaseStream();
+    state.recorder = null;
+    setStatus(captureStartFailureSentence());
+  }
+}
+
+async function convertToWavBytes(recording) {
+  try {
+    const recorded = new Uint8Array(await recording.arrayBuffer());
+    const SoundContext = window.AudioContext ?? window.webkitAudioContext;
+    const audioContext = new SoundContext();
+    try {
+      const decoded = await audioContext.decodeAudioData(recorded.buffer);
+      const channels = Array.from({ length: decoded.numberOfChannels }, (unused, index) => decoded.getChannelData(index));
+      return encodeWavBytes(mixChannels(channels), decoded.sampleRate);
+    } finally {
+      await audioContext.close();
+    }
+  } catch {
+    throw new Error(captureSaveFailureSentence());
+  }
+}
+
+async function postRecording(wavBytes) {
+  let response;
+  try {
+    response = await fetch('/api/capture', {
+      method: 'POST',
+      headers: { 'Content-Type': 'audio/wav' },
+      body: wavBytes,
+    });
+  } catch {
+    throw new Error(captureSaveFailureSentence());
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error ?? captureSaveFailureSentence());
+  return payload;
+}
+
+// The recorded sound becomes a wave file in the page, and the server keeps the
+// clip in the recordings folder before any rule reads it.
+async function receiveRecording(mimeType) {
+  state.saving = true;
+  stopTimer();
+  const trigger = byId('record-trigger');
+  trigger.disabled = true;
+  try {
+    const recording = new Blob(state.chunks, { type: mimeType });
+    state.chunks = [];
+    releaseStream();
+    renderPage(await postRecording(await convertToWavBytes(recording)));
     setStatus('Saved the note. It sits at the top of the entries.');
   } catch (error) {
-    stopTimer();
     setStatus(error.message);
+  } finally {
+    state.saving = false;
+    state.recorder = null;
+    trigger.disabled = !canRecordHere();
   }
 }
 
@@ -269,6 +383,7 @@ async function start() {
   } catch (error) {
     setStatus(error.message);
   }
+  if (!canRecordHere()) showCaptureUnavailable();
 }
 
 start();

@@ -18,6 +18,13 @@ export function buildWavBuffer({ sampleRateHz = 16000, channelCount = 1, bitsPer
   return header;
 }
 
+// A whole wave file holds the header and the silent sample data that the header
+// declares, so a step that stores the file or reads it back sees one file.
+export function buildWavFile({ sampleRateHz = 16000, channelCount = 1, bitsPerSample = 16, dataSizeBytes = 32000 } = {}) {
+  const header = buildWavBuffer({ sampleRateHz, channelCount, bitsPerSample, dataSizeBytes });
+  return Buffer.concat([header, Buffer.alloc(dataSizeBytes)]);
+}
+
 export const errandSegments = Object.freeze([
   {
     text: 'Um, I need to call the bank about the mortgage tomorrow.',

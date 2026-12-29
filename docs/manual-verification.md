@@ -11,12 +11,12 @@ the export.
 The repository holds the modules under `src/` and the two demo scripts under
 `scripts/`. There is no native recording screen yet, so the first step captures
 audio with any recorder the device or the emulator already provides and copies
-the file onto the computer. The preview page in part four shows the same records
-in a browser, and its capture step replays a stored transcript through the same
-path. The demo script replays a stored transcript for the words, so the words in
-the record come from the demo script and the format, the duration, the sample
-rate, and the channel count come from the audio file itself. A real speech
-engine takes the place of the replay engine later through the same three
+the file onto the computer. The preview page in part four records a note through
+the browser microphone and replays a stored transcript for its words through the
+same path. The demo script replays a stored transcript for the words, so the
+words in the record come from the demo script and the format, the duration, the
+sample rate, and the channel count come from the audio file itself. A real
+speech engine takes the place of the replay engine later through the same three
 members.
 
 ## Part one: a spoken note
@@ -175,12 +175,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The fifteen files hold 91 tests and all of them
+1. Run `npm run test:unit`. The sixteen files hold 97 tests and all of them
    pass in about one second.
-2. Run `npm run test:integration`. The four files hold 23 tests and all of them
+2. Run `npm run test:integration`. The five files hold 28 tests and all of them
    pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 118 tests, 118 passing, and 0 failing.
+4. Run `npm test`. One line reports 129 tests, 129 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -189,25 +189,30 @@ outside tool fails the suite before a review sees it.
 ## Part four: the interface preview
 
 The page runs on the local machine in a browser, so a reader sees the layout
-without a device build and without recording hardware.
+without a device build.
 
 1. Run `npm run preview`. The script prints the address, which reads
    `http://127.0.0.1:4173` by default.
 2. Open that address in a browser. The page holds three bands: a capture band
    with one record trigger and a tabular timer, the entries, and the timeline.
-3. Press Record a note. A timer counts while the note is saved, and a new entry
-   appears with the topic line, the preface, the cleaned words, and the two
-   download actions.
+3. Press Record a note, speak for a few seconds, and press Stop the note. A
+   timer counts while the recording runs, the clip lands in the recordings
+   folder, and a new entry appears with the topic line, the preface, the cleaned
+   words, and the two download actions.
 4. Press Download Markdown. The browser saves a file whose name starts with
    `record`, and the file holds the same words that the page shows.
 5. Open the closed section named Source and edits. It holds the audio player,
    the original transcript, the segments, the flagged lines, and the audio
-   facts.
+   facts. The duration in the facts is the length of the recording that was
+   stopped.
 6. Switch the operating system between light and dark, or press the colour
    control. The page follows the choice and the text stays readable.
 7. Type a check-in note on the timeline row of the day, press one tag, and press
    Save check-in. Reload the page. The note and the tag remain, and no streak
    and no score appears anywhere.
+8. Open the page in a browser that holds no recorder. The record trigger reads
+   as disabled and the page says in one plain sentence that the browser cannot
+   reach a microphone.
 
 The preview reads the same data root as the demo scripts, so an entry made here
 sits beside the records that the demo wrote. The first argument sets another
@@ -220,7 +225,9 @@ sets the port, for example `node scripts/serve-ui.js var/preview 4180`.
    webkit`.
 2. Run `npm run test:ui`. The run starts one preview server per viewport, drives
    the page in a desktop browser, a mobile Chrome profile, and a mobile Safari
-   profile, and reports fifteen passing checks.
+   profile, and reports eighteen passing checks. The two chromium viewports
+   record through a fake capture device, and the mobile Safari profile shows the
+   one plain sentence instead.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
 4. Run `npm run test:ui:report` to open the report of the last run.

@@ -1,16 +1,27 @@
 import { expect, test } from '@playwright/test';
+import { buildWavFile } from '../fixtures/audio-fixtures.js';
 
-// These checks drive the preview page the way a person does: one press records
-// a note, the entry opens with its readable parts first, a check-in stays empty
-// until it is typed, and the page holds its contrast and its width in both
-// colour schemes on all three viewports.
+// These checks drive the preview page the way a person does: one press starts
+// the recorder and the next press stops it, the entry opens with its readable
+// parts first, a check-in stays empty until it is typed, and the page holds its
+// contrast and its width in both colour schemes on all three viewports. A check
+// that only reads an entry posts its recording through the capture route, so a
+// viewport without a microphone still shows one.
 
 const recordTrigger = '#record-trigger';
 
-async function saveNote(page) {
+function browserCanRecord(page) {
+  return page.evaluate(() => typeof window.MediaRecorder === 'function'
+    && typeof navigator.mediaDevices?.getUserMedia === 'function');
+}
+
+async function seedNote(page) {
+  const response = await page.request.post('/api/capture', {
+    headers: { 'Content-Type': 'audio/wav' },
+    data: buildWavFile(),
+  });
+  expect(response.status()).toBe(200);
   await page.goto('/');
-  await page.locator(recordTrigger).click();
-  await expect(page.locator('.entry').first()).toBeVisible();
   return page.locator('.entry').first();
 }
 
@@ -25,12 +36,53 @@ test('the page opens on the capture view with a record trigger and a tabular ela
   await expect(timer).toHaveText('00:00.0');
   const numeric = await timer.evaluate((node) => getComputedStyle(node).fontVariantNumeric);
   expect(numeric).toContain('tabular-nums');
-  await expect(page.locator('#capture-status')).toContainText('Nothing is recorded yet');
   await expect(page.locator('#elapsed-timer')).toHaveAttribute('datetime', 'PT0S');
+  if (await browserCanRecord(page)) {
+    await expect(trigger).toBeEnabled();
+    await expect(page.locator('#capture-status')).toContainText('Nothing is recorded yet');
+  } else {
+    await expect(trigger).toBeDisabled();
+    await expect(page.locator('#capture-status')).toContainText('This browser cannot reach a microphone');
+  }
+});
+
+test('the capture view records a note where a microphone can be reached and says so plainly where it cannot', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.locator(recordTrigger);
+  if (!(await browserCanRecord(page))) {
+    await expect(trigger).toBeDisabled();
+    await expect(page.locator('#capture-status')).toContainText('This browser cannot reach a microphone');
+    return;
+  }
+  const before = await page.locator('.entry').count();
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-pressed', 'true');
+  await expect(trigger).toHaveText('Stop the note');
+  await expect(page.locator('body')).toHaveAttribute('data-recording', 'true');
+  await expect(page.locator('#capture-status')).toContainText('Recording the note');
+  await expect(page.locator('#elapsed-timer')).not.toHaveText('00:00.0');
+  await page.waitForTimeout(700);
+  await trigger.click();
+  await expect(page.locator('.entry')).toHaveCount(before + 1);
+  await expect(trigger).toHaveAttribute('aria-pressed', 'false');
+  await expect(trigger).toHaveText('Record a note');
+  await expect(trigger).toBeEnabled();
+  await expect(page.locator('#capture-status')).toContainText('Saved the note');
+  const entry = page.locator('.entry').first();
+  await expect(entry.locator('.entry-title')).toHaveText('Bank call mortgage need');
+  const audio = entry.locator('details.entry-details audio');
+  const clipResponse = await page.request.get(await audio.getAttribute('src'));
+  expect(clipResponse.status()).toBe(200);
+  expect(clipResponse.headers()['content-type']).toBe('audio/wav');
+  const clip = await clipResponse.body();
+  expect(clip.subarray(0, 4).toString('ascii')).toBe('RIFF');
+  expect(clip.subarray(8, 12).toString('ascii')).toBe('WAVE');
+  await entry.locator('details.entry-details summary').click();
+  await expect(audio).toBeVisible();
 });
 
 test('a saved entry leads with the topic line, the preface, and the cleaned words, and holds its source closed', async ({ page }) => {
-  const entry = await saveNote(page);
+  const entry = await seedNote(page);
   await expect(entry.locator('.entry-title')).toHaveText('Bank call mortgage need');
   await expect(entry.locator('.entry-preface')).toContainText('I need to call the bank about the mortgage tomorrow.');
   const lines = entry.locator('.transcript .line');
@@ -79,7 +131,7 @@ test('a check-in and its tags stay empty until the person types and presses', as
 });
 
 test('the page holds its reading contrast and its width in light and dark', async ({ page }) => {
-  await saveNote(page);
+  await seedNote(page);
   const reports = {};
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
