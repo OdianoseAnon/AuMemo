@@ -16,6 +16,12 @@ const viewports = [
   { name: 'mobile-safari', device: 'iPhone 13' },
 ];
 
+// A machine that runs the checks has no microphone to record from, so the two
+// chromium viewports take a fake capture device and grant the permission on
+// their own. The mobile Safari viewport records nothing, and the page answers
+// with its plain sentence there.
+const mediaCheckArguments = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+
 // A viewport takes the next port after the one the settings hold, so the ports
 // stay in one place and two viewports never answer on the same address.
 const runs = viewports.map((viewport, index) => {
@@ -42,10 +48,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
   },
-  projects: runs.map((run) => ({
-    name: run.name,
-    use: { ...devices[run.device], baseURL: run.url },
-  })),
+  projects: runs.map((run) => {
+    const device = devices[run.device];
+    const media = device.defaultBrowserType === 'chromium' ? { launchOptions: { args: mediaCheckArguments } } : {};
+    return { name: run.name, use: { ...device, baseURL: run.url, ...media } };
+  }),
   webServer: runs.map((run) => ({
     command: `node scripts/serve-ui.js ${run.dataRoot} ${run.port}`,
     url: run.url,

@@ -15,9 +15,9 @@ the local machine before any device build.
 
 ## The rules the interface follows
 
-1. The page opens on the capture view. One press records, a tabular timer
-   counts the seconds, and no field asks for a title, a folder, or a tag before
-   the note is saved.
+1. The page opens on the capture view. One press starts the recorder and the
+   next press stops it, a tabular timer counts the seconds, and no field asks
+   for a title, a folder, or a tag before the note is saved.
 2. A saved entry leads with the extractive topic line, the short preface, and
    the cleaned transcript in a reading measure of about sixty-eight characters.
    The audio player, the original transcript, the segments, the flagged lines,
@@ -39,10 +39,12 @@ the local machine before any device build.
 The preview holds three pieces. The page sits in `src/ui/` as the markup, the
 style sheet, and one script. The view models in the same folder turn a stored
 record into the shape that the page draws, so the page holds no rule of its own
-and a unit test reads the same value the page reads. The server in
+and a unit test reads the same value the page reads. The capture view in the
+same folder holds the sentences about a recording and the turn from recorded
+sound to a wave file, so the page and the server ask it for both. The server in
 `src/ui/ui-server.js`, started by `scripts/serve-ui.js`, serves the page, the
-modules the page imports, the records in the local data root, the check-in file,
-and the two download routes.
+modules the page imports, the records in the local data root, the check-in
+file, the capture route, and the two download routes.
 
 The page and the server exchange one payload. A capture, a saved check-in, and a
 page load all answer with the entries, the day rows, and the event tags, so the
@@ -50,11 +52,15 @@ page redraws from one value and never patches a row by hand.
 
 ## The capture boundary before the engine
 
-`src/ui/mock-core.js` stands where the speech engine will stand. It writes one
-short clip into the recordings folder of the data root, hands the clip to the
-same ingest step and the same relay engine that the demo script uses, and
-returns the record that the chain exports. The page does not know which of the
-two answered. A real capture replaces that file and keeps the page.
+The page records the sound of a note through the browser microphone, turns the
+recording into a wave file, and posts the bytes to the capture route. The
+adapter in `src/ui/mock-core.js` stands where the speech engine will stand. It
+writes the clip into the recordings folder of the data root under a name of its
+own, hands the clip to the same ingest step and the same relay engine that the
+demo script uses, and returns the record that the chain exports. A real speech
+engine replaces the engine that the file builds, and the page keeps the route.
+A browser with no recorder answers in one plain sentence and disables the record
+trigger, so the page never shows a control that cannot work.
 
 ## The browser checks
 
@@ -70,10 +76,13 @@ screenshot under the same folder, and the report opens from one command.
 
 The node suite stays the one command that runs without a network. The browser
 checks run under their own command, and the browser binaries are installed once
-before the first run. The checks cover the capture view, the readable parts of a
-saved entry, the closed source section, the download action, the empty
-check-in, the reading contrast in light and dark, and the width of the page in
-all three viewports.
+before the first run. The two chromium viewports take a fake capture device, so
+a check records a note and stops it on a machine with no microphone. The mobile
+Safari viewport holds no recorder, and its check reads the one plain sentence
+that the page shows there. The checks cover the capture view, the recorded
+note, the readable parts of a saved entry, the closed source section, the
+download action, the empty check-in, the reading contrast in light and dark,
+and the width of the page in all three viewports.
 
 ## Consequences
 
@@ -85,8 +94,11 @@ all three viewports.
   root and server, so a browser run takes about as long as the slowest viewport.
 - The icon has one source image in `assets/aumemo-icon.svg`, and the favicon is
   generated from it into the ignored data root.
-- The capture step answers with a fixed sample transcript. Until the speech
-  engine lands, every captured note reads the same, and no check depends on the
-  wording of a note beyond the sample.
+- The capture step answers with a fixed sample transcript, so the sound of a
+  note comes from the microphone while its words come from the relay engine.
+  Until the speech engine lands, every captured note reads the same, and no
+  check depends on the wording of a note beyond the sample.
+- A capture that stops before the note is finished keeps the recording in the
+  recordings folder and adds no entry, and the page says why in one sentence.
 - A reader needs the browser binaries once before the browser checks can run.
   The node suite does not need them.

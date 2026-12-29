@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { loadSettings } from '../../src/settings/config.js';
 import { startUiServer } from '../../src/ui/ui-server.js';
+import { buildWavFile } from '../fixtures/audio-fixtures.js';
+
+function postCapture(baseUrl, bytes = buildWavFile()) {
+  return fetch(`${baseUrl}/api/capture`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: bytes });
+}
 
 async function withServer(run) {
   const dataRoot = await mkdtemp(path.join(os.tmpdir(), 'aumemo-ui-'));
@@ -43,9 +48,9 @@ test('the server refuses a path that leaves the source folder', async () => {
   });
 });
 
-test('the capture step turns the sample clip into an exported record', async () => {
+test('the capture step turns a posted recording into an exported record', async () => {
   await withServer(async ({ settings, baseUrl }) => {
-    const response = await fetch(`${baseUrl}/api/capture`, { method: 'POST', body: '{}' });
+    const response = await postCapture(baseUrl);
     assert.equal(response.status, 200);
     const payload = await response.json();
     assert.equal(payload.entries.length, 1);
@@ -56,12 +61,16 @@ test('the capture step turns the sample clip into an exported record', async () 
     const recordId = payload.entries[0].id;
     const text = await readFile(path.join(settings.dataRoot, 'records', `${recordId}.json`), 'utf8');
     assert.equal(JSON.parse(text).id, recordId);
+    const clips = await readdir(path.join(settings.dataRoot, 'recordings'));
+    assert.equal(clips.length, 1);
+    assert.match(clips[0], /^note-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.wav$/);
+    assert.equal((await readFile(path.join(settings.dataRoot, 'recordings', clips[0]))).length, buildWavFile().length);
   });
 });
 
 test('a download link returns the exported file as an attachment', async () => {
   await withServer(async ({ baseUrl }) => {
-    const capture = await (await fetch(`${baseUrl}/api/capture`, { method: 'POST', body: '{}' })).json();
+    const capture = await (await postCapture(baseUrl)).json();
     const recordId = capture.captured;
     const markdown = await fetch(`${baseUrl}/api/download/${recordId}/markdown`);
     assert.equal(markdown.status, 200);
@@ -77,7 +86,7 @@ test('a download link returns the exported file as an attachment', async () => {
 
 test('the audio route sends the clip that the record points at', async () => {
   await withServer(async ({ baseUrl }) => {
-    const capture = await (await fetch(`${baseUrl}/api/capture`, { method: 'POST', body: '{}' })).json();
+    const capture = await (await postCapture(baseUrl)).json();
     const audio = await fetch(`${baseUrl}/api/audio/${capture.captured}`);
     assert.equal(audio.status, 200);
     assert.equal(audio.headers.get('content-type'), 'audio/wav');
@@ -89,7 +98,7 @@ test('the audio route sends the clip that the record points at', async () => {
 
 test('a check-in is saved and read back with its pressed tags', async () => {
   await withServer(async ({ baseUrl }) => {
-    const capture = await (await fetch(`${baseUrl}/api/capture`, { method: 'POST', body: '{}' })).json();
+    const capture = await (await postCapture(baseUrl)).json();
     const date = capture.days[0].date;
     const saved = await fetch(`${baseUrl}/api/check-ins`, {
       method: 'POST',
@@ -105,5 +114,32 @@ test('a check-in is saved and read back with its pressed tags', async () => {
     assert.equal(reread.days[0].checkIn.note, 'Slept late and ate well.');
     const rejected = await fetch(`${baseUrl}/api/check-ins`, { method: 'POST', body: JSON.stringify({ date: 'soon' }) });
     assert.equal(rejected.status, 400);
+  });
+});
+
+test('a capture that carries no sound answers with one plain sentence', async () => {
+  await withServer(async ({ baseUrl }) => {
+    const response = await fetch(`${baseUrl}/api/capture`, { method: 'POST' });
+    assert.equal(response.status, 400);
+    const payload = await response.json();
+    assert.match(payload.error, /A note needs recorded sound/);
+    assert.equal(payload.keptFileName, undefined);
+    const entries = await (await fetch(`${baseUrl}/api/entries`)).json();
+    assert.equal(entries.entries.length, 0);
+  });
+});
+
+test('a recording shorter than the shortest note stays kept and answers with a plain sentence', async () => {
+  await withServer(async ({ settings, baseUrl }) => {
+    const recording = buildWavFile({ dataSizeBytes: 1600 });
+    const response = await postCapture(baseUrl, recording);
+    assert.equal(response.status, 422);
+    const payload = await response.json();
+    assert.match(payload.error, /shorter than the shortest note/);
+    assert.ok(payload.error.includes(payload.keptFileName));
+    const kept = await readFile(path.join(settings.dataRoot, 'recordings', payload.keptFileName));
+    assert.equal(kept.length, recording.length);
+    const entries = await (await fetch(`${baseUrl}/api/entries`)).json();
+    assert.equal(entries.entries.length, 0);
   });
 });

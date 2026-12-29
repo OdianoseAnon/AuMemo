@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseWavHeader } from '../../src/audio/audio-ingest.js';
+import {
+  captureSaveFailureSentence,
+  captureStartFailureSentence,
+  captureUnfinishedSentence,
+  captureUnavailableSentence,
+  encodeWavBytes,
+  mixChannels,
+  supportsCapture,
+} from '../../src/ui/capture-view.js';
+
+// The capture view holds the rules that the page and the preview server share
+// about a recorded note, so a unit test reads the same value that a person
+// reads on the page.
+
+test('a browser records a note only when the recorder and a microphone are both there', () => {
+  assert.equal(supportsCapture({ hasRecorder: true, hasDeviceAccess: true }), true);
+  assert.equal(supportsCapture({ hasRecorder: true, hasDeviceAccess: false }), false);
+  assert.equal(supportsCapture({ hasRecorder: false, hasDeviceAccess: true }), false);
+  assert.equal(supportsCapture({}), false);
+});
+
+test('the wave bytes of a recording read back through the ingest header parser', () => {
+  const sampleRateHz = 16000;
+  const samples = new Float32Array(sampleRateHz / 2).fill(0.25);
+  const bytes = encodeWavBytes(samples, sampleRateHz);
+  assert.equal(bytes.length, 44 + samples.length * 2);
+  const header = parseWavHeader(Buffer.from(bytes));
+  assert.equal(header.audioFormat, 1);
+  assert.equal(header.channelCount, 1);
+  assert.equal(header.sampleRateHz, sampleRateHz);
+  assert.equal(header.bitsPerSample, 16);
+  assert.equal(header.durationMs, 500);
+});
+
+test('a sample outside the range of a wave file is held at the edge', () => {
+  const bytes = encodeWavBytes(new Float32Array([2, -2]), 8000);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(view.getInt16(44, true), 32767);
+  assert.equal(view.getInt16(46, true), -32767);
+});
+
+test('two channels mix down to one track at their average', () => {
+  const mixed = mixChannels([new Float32Array([1, 0]), new Float32Array([0, 1])]);
+  assert.deepEqual([...mixed], [0.5, 0.5]);
+  assert.equal(mixChannels([]).length, 0);
+  const single = new Float32Array([0.4]);
+  assert.equal(mixChannels([single]), single);
+});
+
+test('a stopped capture answers with one plain sentence and names the kept recording', () => {
+  const kept = captureUnfinishedSentence('transcription.below-threshold', 'note-2026-12-27T09-15-00-000Z.wav');
+  assert.match(kept, /too unclear to keep/);
+  assert.match(kept, /recordings folder as note-2026-12-27T09-15-00-000Z\.wav/);
+  const unkept = captureUnfinishedSentence('capture.empty-body');
+  assert.match(unkept, /A note needs recorded sound/);
+  assert.match(unkept, /nothing was saved/);
+  assert.match(captureUnfinishedSentence('something.else', 'note.wav'), /could not be finished/);
+});
+
+test('the sentences that explain a recording speak in plain words', () => {
+  const sentences = [
+    captureUnavailableSentence(),
+    captureStartFailureSentence(),
+    captureSaveFailureSentence(),
+    captureUnfinishedSentence('audio.duration-too-short', 'note.wav'),
+  ];
+  for (const sentence of sentences) {
+    assert.equal(sentence.endsWith('.'), true);
+    assert.equal(/[[\]()_]/u.test(sentence), false);
+    assert.equal(sentence.length <= 200, true);
+  }
+});

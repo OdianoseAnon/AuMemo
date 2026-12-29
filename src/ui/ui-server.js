@@ -8,7 +8,8 @@ import { buildEntryViews } from './entry-view.js';
 import { applyCheckIn, buildDayRows } from './timeline-view.js';
 import { audioFilePath, findRecord, readCheckIns, readRecords, recordFilePath, writeCheckIns } from './entry-store.js';
 import { buildFavicon } from './icon-build.js';
-import { captureEntry } from './mock-core.js';
+import { captureUnfinishedSentence } from './capture-view.js';
+import { captureEntry, nameRecording } from './mock-core.js';
 
 // The preview server serves the page, the modules that the page imports, and
 // the records in the local data root. It holds no text rule and no arithmetic
@@ -58,6 +59,17 @@ async function readJsonBody(request, limitBytes = 65536) {
   }
 }
 
+async function readBinaryBody(request, limitBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limitBytes) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 function resolveSourcePath(urlPath) {
   const relative = pageAliases.get(urlPath) ?? (urlPath.startsWith('/src/') ? urlPath.slice('/src/'.length) : null);
   if (!relative) return null;
@@ -89,9 +101,23 @@ async function buildPagePayload(settings, captured = null) {
   };
 }
 
-async function handleCapture(response, { settings, now }) {
-  const result = await captureEntry({ settings, now: now() });
-  sendJson(response, 200, await buildPagePayload(settings, result.record.id));
+// A capture carries the recorded bytes of one note. An empty body, an oversized
+// recording, and a step that stops before the note is finished each answer with
+// one plain sentence, and the recording stays in the recordings folder when it
+// reached the disk before the step stopped.
+async function handleCapture(request, response, { settings, now }) {
+  const bytes = await readBinaryBody(request, settings.audio.maxFileSizeBytes);
+  if (bytes === null) return sendJson(response, 413, { error: captureUnfinishedSentence('audio.size-too-large') });
+  if (bytes.length === 0) return sendJson(response, 400, { error: captureUnfinishedSentence('capture.empty-body') });
+  const stamp = now();
+  const fileName = nameRecording({ now: stamp, settings });
+  try {
+    const result = await captureEntry({ bytes, settings, now: stamp });
+    return sendJson(response, 200, await buildPagePayload(settings, result.record.id));
+  } catch (error) {
+    const keptFileName = error?.code === 'capture.write-failed' ? null : fileName;
+    return sendJson(response, 422, { error: captureUnfinishedSentence(error?.code, keptFileName), keptFileName });
+  }
 }
 
 async function handleCheckIn(request, response, { settings, now }) {
@@ -144,7 +170,7 @@ export function createUiHandler({ settings = defaultSettings, now = () => new Da
       const url = new URL(request.url ?? '/', `http://${settings.ui.host}`);
       const urlPath = decodeURIComponent(url.pathname);
       parts = urlPath.split('/').filter(Boolean);
-      if (request.method === 'POST' && urlPath === '/api/capture') return await handleCapture(response, context);
+      if (request.method === 'POST' && urlPath === '/api/capture') return await handleCapture(request, response, context);
       if (request.method === 'POST' && urlPath === '/api/check-ins') return await handleCheckIn(request, response, context);
       if (request.method === 'GET' && urlPath === '/api/entries') return sendJson(response, 200, await buildPagePayload(settings));
       if (request.method === 'GET' && urlPath.startsWith('/api/download/')) return await sendDownload(response, settings, parts[2], parts[3]);

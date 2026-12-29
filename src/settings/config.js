@@ -66,6 +66,7 @@ export const defaultSettings = deepFreeze({
   },
   recordings: {
     folder: 'recordings',
+    filePrefix: 'note',
   },
   export: {
     recordsFolder: 'records',
@@ -93,7 +94,6 @@ export const defaultSettings = deepFreeze({
     artifactFolder: 'ui-artifacts',
     timelineFolder: 'timeline',
     timelineFileName: 'check-ins.json',
-    sampleFileName: 'sample-note.wav',
     iconSource: 'assets/aumemo-icon.svg',
     iconFileName: 'favicon.svg',
     iconPixelSize: 32,
