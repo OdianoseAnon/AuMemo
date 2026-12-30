@@ -178,12 +178,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The twenty six files hold 161 tests and all of
+1. Run `npm run test:unit`. The twenty six files hold 163 tests and all of
    them pass in about two seconds.
 2. Run `npm run test:integration`. The seven files hold 50 tests and all of
    them pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 215 tests, 215 passing, and 0 failing.
+4. Run `npm test`. One line reports 217 tests, 217 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -206,7 +206,8 @@ without a device build.
    timer counts while the recording runs, the note lands in the browser vault
    first and then travels in windows to the speech worker, and a new entry
    appears with the topic line, the preface, the cleaned words, and the two
-   download actions. The status line reads the last step in one plain sentence.
+   download actions. The status line names the engine that read the words in
+   one plain sentence, so a sample transcript never reads as real speech.
 4. Look in the band named Notes kept in this browser. The row reads Saved as a
    record, names the record that holds the words, and carries one control named
    Delete the browser copy. Reload the page and the row is still there. Press
@@ -217,7 +218,8 @@ without a device build.
    the original transcript, the segments, the flagged lines, the audio facts,
    and the pipeline notes. The duration in the facts is the length of the
    recording that was stopped, and the pipeline notes name the engine and the
-   window count of the note.
+   window count of the note. The entry also shows a quiet engine line under the
+   stamp, which reads Local speech engine or Sample transcript.
 7. Switch the operating system between light and dark, or press the colour
    control. The page follows the choice and the text stays readable.
 8. Type a check-in note on the timeline row of the day, press one tag, and press
@@ -259,8 +261,10 @@ folder, so a check can point the preview at an empty folder.
 
 The capture route and the speech worker take their words from the local speech
 engine while its model file sits in the ignored `models` folder, and from the
-scripted engine otherwise. A fresh clone holds no weights, so every step above
-stays the same from one machine to the next. To try the local engine, install a
+scripted engine otherwise. Every saved entry names that engine in plain words
+under its stamp, and the status line names the engine after a note lands. A
+fresh clone holds no weights, so every step above stays the same from one
+machine to the next. To try the local engine, install a
 speech runtime, put its model file under `models` as `ggml-base.en.bin`, and
 record a note in the page or post a recording to the capture route. The runtime
 name lives in `transcription.local.runtime` of `src/settings/config.js` and
@@ -278,12 +282,13 @@ recording stays in the recordings folder beside the plain error.
    webkit`.
 2. Run `npm run test:ui`. The run starts one stack per viewport, drives the page
    in a desktop browser, a mobile Chrome profile, and a mobile Safari profile,
-   and reports twenty four passing checks. The two chromium viewports record
+   and reports twenty seven passing checks. The two chromium viewports record
    through a fake capture device, close the worker with a routed answer to check
    the waiting clip and the retry, and the mobile Safari profile shows the one
    plain sentence instead. Each viewport reads its model weights from an empty
    folder under its own data root, so a check records through the scripted
-   engine even on a machine that holds a speech model.
+   engine even on a machine that holds a speech model. The checks also read the
+   engine line for a local note and for a sample note in every viewport.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
 4. Run `npm run test:ui:report` to open the report of the last run.

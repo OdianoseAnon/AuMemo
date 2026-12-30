@@ -74,8 +74,35 @@ export function uploadRetrySentence(attemptNumber, maxAttempts) {
   return `The speech worker did not answer, so the page tries once more. Try ${attemptNumber} of ${maxAttempts}.`;
 }
 
-export function noteFinishedSentence() {
-  return 'Saved the note. It sits at the top of the entries, and the speech worker let go of its copy.';
+// The engine readout names the engine that answered in words that a person can
+// read at a glance. The local engine and the scripted fallback get their own
+// labels, and any other name stays honest instead of guessing.
+export function buildEngineStatus(engineName) {
+  const name = typeof engineName === 'string' ? engineName.trim().toLowerCase() : '';
+  if (name === 'local-speech') {
+    return Object.freeze({
+      kind: 'local',
+      label: 'Local speech engine',
+      detail: 'The local speech engine read the words of this note.',
+    });
+  }
+  if (name.startsWith('scripted')) {
+    return Object.freeze({
+      kind: 'sample',
+      label: 'Sample transcript',
+      detail: 'The scripted fallback wrote the words of this note, so they are a sample rather than your speech.',
+    });
+  }
+  return Object.freeze({
+    kind: 'unknown',
+    label: 'Engine not stated',
+    detail: 'The record does not say which engine read the words of this note.',
+  });
+}
+
+export function noteFinishedSentence(engineName) {
+  const status = buildEngineStatus(engineName);
+  return `Saved the note. ${status.detail} The speech worker let go of its copy.`;
 }
 
 export function noteWaitingSentence(code, keptFileName = null) {

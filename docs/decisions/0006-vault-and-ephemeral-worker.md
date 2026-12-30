@@ -88,8 +88,10 @@ the worker, and the preview stack follow.
    and a browser check need no weights. A window that the local engine cannot
    read or that falls below the confidence threshold stops the note, the worker
    removes its scratch folder before it answers, and the kept recording stays
-   beside the plain error that the page reads. The seam rules and the record
-   fields stay the same.
+   beside the plain error that the page reads. The record keeps the engine name
+   in its diagnostics, and the page turns it into a quiet line on the entry and
+   a plain sentence after the note lands. The seam rules and the record fields
+   stay the same.
 
 ## The preview stack
 
