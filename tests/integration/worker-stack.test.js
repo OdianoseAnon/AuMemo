@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { loadSettings } from '../../src/settings/config.js';
+import { fileURLToPath } from 'node:url';
+import { defaultSettings, loadSettings } from '../../src/settings/config.js';
 import { startServiceStack } from '../../src/stack/service-stack.js';
 import { startUiServer } from '../../src/ui/ui-server.js';
 import { startWorkerServer, listJobFolders } from '../../src/worker/worker-server.js';
@@ -14,13 +15,15 @@ import { buildWavFile } from '../fixtures/audio-fixtures.js';
 // The stack test drives the page server, the loopback worker, and the client
 // modules together. It covers the whole note, a windowed note, a repeated
 // window, a refused manifest, a kept clip, the redaction step, the seam merge,
-// and a worker that is closed while the page stays open.
+// the local speech engine in the worker while its weights sit in place, the
+// scripted fallback, and a worker that is closed while the page stays open.
 
 const recordedAt = '2026-12-27T09:15:00.000Z';
+const stubRuntime = fileURLToPath(new URL('../fixtures/stub-speech-runtime.js', import.meta.url));
 
 async function withStack(run, { overrides = {}, segmentsForWindow } = {}) {
   const dataRoot = await mkdtemp(path.join(os.tmpdir(), 'aumemo-stack-'));
-  const settings = loadSettings({ dataRoot, ...overrides });
+  const settings = loadSettings({ dataRoot, modelRoot: path.join(dataRoot, 'models'), ...overrides });
   const stack = await startServiceStack({ settings, uiPort: 0, workerPort: 0, segmentsForWindow });
   try {
     await run({ settings, stack, dataRoot });
@@ -28,6 +31,15 @@ async function withStack(run, { overrides = {}, segmentsForWindow } = {}) {
     await stack.close();
     await rm(dataRoot, { recursive: true, force: true });
   }
+}
+
+function localRuntime(runtimeArguments = []) {
+  return { local: { runtime: process.execPath, runtimeArguments: [stubRuntime, ...runtimeArguments] } };
+}
+
+async function placeModelWeights(settings) {
+  await mkdir(settings.modelRoot, { recursive: true });
+  await writeFile(path.join(settings.modelRoot, defaultSettings.transcription.local.modelFileName), 'stand in weights');
 }
 
 function jobsPathFor(stack, settings) {
@@ -114,6 +126,86 @@ test('a long note splits into windows, joins at the seams, and rebuilds the same
     const records = await readdir(path.join(settings.dataRoot, 'records'));
     assert.equal(records.filter((name) => name.endsWith('.json')).length, 1);
   });
+});
+
+test('a note with model weights becomes a record through the local speech runtime', async () => {
+  await withStack(async ({ settings, stack }) => {
+    await placeModelWeights(settings);
+    const bytes = buildWavFile();
+    const { digest, result } = await sendNote({ settings, stack, bytes });
+    const record = await readRecord(settings, result.recordId);
+    assert.equal(record.audio.digest, digest);
+    assert.equal(record.audio.windowCount, 1);
+    assert.equal(record.transcript.engineName, 'local-speech');
+    assert.equal(record.diagnostics.engineName, 'local-speech');
+    assert.equal(record.transcript.text, 'I need to call the bank. The deadline is Friday.');
+    assert.deepEqual(record.transcript.lowConfidence, ['deadline']);
+    assert.equal(record.transcript.segments.length, 2);
+    assert.equal(record.events[1].details.engineName, 'local-speech');
+    const payload = await (await fetch(`${stack.uiUrl}/api/entries`)).json();
+    assert.equal(payload.entries[0].diagnostics.engineName, 'local-speech');
+    assert.deepEqual(await listJobFolders(settings), []);
+    assert.deepEqual(await readdir(path.join(settings.dataRoot, 'transcripts')), []);
+    const clips = await readdir(path.join(settings.dataRoot, 'recordings'));
+    assert.equal(clips.length, 1);
+    assert.equal(Buffer.compare(await readFile(path.join(settings.dataRoot, 'recordings', clips[0])), bytes), 0);
+  }, { overrides: { transcription: localRuntime() } });
+});
+
+test('a model folder without the configured weights keeps the scripted worker engine', async () => {
+  await withStack(async ({ settings, stack }) => {
+    await mkdir(settings.modelRoot, { recursive: true });
+    await writeFile(path.join(settings.modelRoot, 'ggml-tiny.en.bin'), 'another model');
+    const bytes = buildWavFile();
+    const { result } = await sendNote({ settings, stack, bytes });
+    const record = await readRecord(settings, result.recordId);
+    assert.equal(record.transcript.engineName, 'scripted-worker');
+    assert.equal(record.diagnostics.engineName, 'scripted-worker');
+    assert.equal(
+      record.transcript.text,
+      'I need to call the bank about the mortgage tomorrow. The rate letter arrived and the deadline is Friday.',
+    );
+    assert.deepEqual(await listJobFolders(settings), []);
+  }, { overrides: { transcription: localRuntime() } });
+});
+
+test('a local runtime that stops on a later window keeps the recording and drops the scratch folder', async () => {
+  await withStack(async ({ settings, stack }) => {
+    await placeModelWeights(settings);
+    const bytes = buildWavFile({ dataSizeBytes: 1440000 });
+    const error = await sendNote({ settings, stack, bytes }).catch((reason) => reason);
+    assert.equal(error.code, 'transcription.runtime-failed');
+    assert.equal(error.status, 422);
+    assert.match(error.keptFileName, /^note-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.wav$/);
+    assert.deepEqual(await listJobFolders(settings), []);
+    assert.deepEqual(await readdir(path.join(settings.dataRoot, 'transcripts')), []);
+    await assert.rejects(() => readdir(path.join(settings.dataRoot, 'records')), { code: 'ENOENT' });
+    const clips = await readdir(path.join(settings.dataRoot, 'recordings'));
+    assert.deepEqual(clips, [error.keptFileName]);
+    assert.equal(Buffer.compare(await readFile(path.join(settings.dataRoot, 'recordings', clips[0])), bytes), 0);
+    const payload = await (await fetch(`${stack.uiUrl}/api/entries`)).json();
+    assert.equal(payload.entries.length, 0);
+    assert.deepEqual(payload.keptClips, [{ fileName: error.keptFileName, byteLength: bytes.length }]);
+  }, { overrides: { transcription: localRuntime(['--stub-fail-on-second-window']) } });
+});
+
+test('a local transcript below the threshold keeps the recording and drops the scratch folder', async () => {
+  await withStack(async ({ settings, stack }) => {
+    await placeModelWeights(settings);
+    const bytes = buildWavFile();
+    const error = await sendNote({ settings, stack, bytes }).catch((reason) => reason);
+    assert.equal(error.code, 'transcription.below-threshold');
+    assert.equal(error.status, 422);
+    assert.match(error.keptFileName, /^note-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.wav$/);
+    assert.deepEqual(await listJobFolders(settings), []);
+    assert.deepEqual(await readdir(path.join(settings.dataRoot, 'transcripts')), []);
+    await assert.rejects(() => readdir(path.join(settings.dataRoot, 'records')), { code: 'ENOENT' });
+    const clips = await readdir(path.join(settings.dataRoot, 'recordings'));
+    assert.deepEqual(clips, [error.keptFileName]);
+    assert.equal(Buffer.compare(await readFile(path.join(settings.dataRoot, 'recordings', clips[0])), bytes), 0);
+    const payload = await (await fetch(`${stack.uiUrl}/api/entries`)).json();
+    assert.deepEqual(payload.keptClips, [{ fileName: error.keptFileName, byteLength: bytes.length }]);
+  }, { overrides: { transcription: localRuntime(['--stub-unclear-words']) } });
 });
 
 test('a window sent twice under the same index lands as one copy and finishes once', async () => {

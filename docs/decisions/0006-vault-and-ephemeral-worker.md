@@ -82,9 +82,14 @@ the worker, and the preview stack follow.
 3. New record fields stay additive under schema version 1: the digest, the
    window count, the window size, the overlap, the redaction counts, and the
    seam counts.
-4. The worker transcribes its windows through the scripted engine for now. The
-   local speech engine answers the capture route, and the change that moves it
-   into the worker keeps the same seam rules and the same record fields.
+4. The worker picks its engine the way the capture route does. The local speech
+   engine answers every window while its model file sits in the ignored `models`
+   folder, and the scripted worker engine answers otherwise, so a fresh clone
+   and a browser check need no weights. A window that the local engine cannot
+   read or that falls below the confidence threshold stops the note, the worker
+   removes its scratch folder before it answers, and the kept recording stays
+   beside the plain error that the page reads. The seam rules and the record
+   fields stay the same.
 
 ## The preview stack
 

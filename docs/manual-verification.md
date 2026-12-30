@@ -13,13 +13,14 @@ The repository holds the modules under `src/` and the demo scripts under
 audio with any recorder the device or the emulator already provides and copies
 the file onto the computer. The preview page in part four records a note through
 the browser microphone, keeps the sound in the browser vault, and sends the note
-in windows to the speech worker on the loopback address. The capture route takes
-its words from the local speech engine while its model file sits in the ignored
-`models` folder, and from the scripted engine otherwise. The demo script replays
-a stored transcript for the words, so the words in the record come from the demo
-script and the format, the duration, the sample rate, and the channel count come
-from the audio file itself. A real speech engine takes the place of the replay
-engine through the same three members.
+in windows to the speech worker on the loopback address. The capture route and
+the speech worker take their words from the local speech engine while its model
+file sits in the ignored `models` folder, and from the scripted engine
+otherwise. The demo script replays a stored transcript for the words, so the
+words in the record come from the demo script and the format, the duration, the
+sample rate, and the channel count come from the audio file itself. A real
+speech engine takes the place of the replay engine through the same three
+members.
 
 ## Part one: a spoken note
 
@@ -177,12 +178,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The twenty five files hold 155 tests and all of
+1. Run `npm run test:unit`. The twenty six files hold 161 tests and all of
    them pass in about two seconds.
-2. Run `npm run test:integration`. The seven files hold 45 tests and all of
+2. Run `npm run test:integration`. The seven files hold 50 tests and all of
    them pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 204 tests, 204 passing, and 0 failing.
+4. Run `npm test`. One line reports 215 tests, 215 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -256,18 +257,20 @@ starts the page server alone, and the third starts the worker alone. A fourth
 argument on the stack script, and a fifth on the page script, sets the model
 folder, so a check can point the preview at an empty folder.
 
-The capture route takes its words from the local speech engine while its model
-file sits in the ignored `models` folder, and from the scripted engine
-otherwise. A fresh clone holds no weights, so every step above stays the same
-from one machine to the next. To try the local engine, install a speech
-runtime, put its model file under `models` as `ggml-base.en.bin`, and post a
-recording to the capture route. The runtime name lives in
-`transcription.local.runtime` of `src/settings/config.js` and reads
-`whisper-cli` by default. The engine writes the word list under
-`var/transcripts` and removes the file once the record holds the words. The
-speech worker reads each window through the scripted engine for now, so a note
-recorded in the page keeps the sample words until the local engine answers
-inside the worker.
+The capture route and the speech worker take their words from the local speech
+engine while its model file sits in the ignored `models` folder, and from the
+scripted engine otherwise. A fresh clone holds no weights, so every step above
+stays the same from one machine to the next. To try the local engine, install a
+speech runtime, put its model file under `models` as `ggml-base.en.bin`, and
+record a note in the page or post a recording to the capture route. The runtime
+name lives in `transcription.local.runtime` of `src/settings/config.js` and
+reads `whisper-cli` by default. The engine writes one word list per window
+under `var/transcripts` and removes each file once the record holds the words.
+The worker reads every window through the local engine while the model file is
+in place, so a note recorded in the page then carries the local words. A
+runtime that fails or reads below the confidence threshold on any window stops
+the note, the worker removes its job folder before it answers, and the
+recording stays in the recordings folder beside the plain error.
 
 ### The browser checks
 
