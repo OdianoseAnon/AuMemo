@@ -43,3 +43,25 @@ export function buildRuntimeTranscript() {
     ],
   };
 }
+
+// A word list whose only word sits under the confidence threshold, so the
+// adapter reports a below threshold transcript for the window that reads it.
+export function buildUnclearTranscript() {
+  return {
+    systeminfo: 'stand in runtime',
+    model: { type: 'base' },
+    params: { model: 'models/ggml-base.en.bin', language: 'en', translate: false },
+    result: { language: 'en' },
+    transcription: [
+      {
+        timestamps: { from: '00:00:00,000', to: '00:00:01,000' },
+        offsets: { from: 0, to: 1000 },
+        text: ' mumble',
+        tokens: [
+          { text: '[_BEG_]', id: 50364, p: 1.0 },
+          { text: ' mumble', offsets: { from: 0, to: 1000 }, id: 1234, p: 0.1 },
+        ],
+      },
+    ],
+  };
+}

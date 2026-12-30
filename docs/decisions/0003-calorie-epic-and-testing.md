@@ -338,19 +338,20 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 204 tests over 34 files. The three
+The suite runs with `node --test` and holds 215 tests over 35 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The twenty five files under `tests/unit/` cover settings, ingest, the adapter,
+The twenty six files under `tests/unit/` cover settings, ingest, the adapter,
 the local speech engine, the window plan, the seam dedupe, the content digest,
-the redaction step, the browser vault, the vault view, the worker client,
-filler removal, grammar heuristics, titling, the record builder, the record
-exports, the arithmetic, the meal tokens, the cache, the intake totals, the
-icon build, the capture view, the writing rules, and the view models. They run
-in about two seconds and name the exact function that broke.
+the redaction step, the browser vault, the vault view, the worker client, the
+worker pipeline, filler removal, grammar heuristics, titling, the record
+builder, the record exports, the arithmetic, the meal tokens, the cache, the
+intake totals, the icon build, the capture view, the writing rules, and the
+view models. They run in about two seconds and name the exact function that
+broke.
 
 - A slip in the arithmetic rules shows up as one thousandth in one item, and
   after a day of items it shows as a wrong total in the log a person reads. The
@@ -420,11 +421,16 @@ temporary folder that they remove.
   a repeated window, checks the rebuilt sound against the digest of the
   manifest, a refused manifest that writes nothing, a kept clip on a stopped
   step, the redaction and seam counts, and a closed worker that answers in one
-  plain sentence while the page stays open.
+  plain sentence while the page stays open. It also sends a note through the
+  local speech runtime while its weights sit in place, keeps the scripted
+  engine when the weights are absent, and checks that a failed or unclear local
+  window stops the note, removes the scratch folder, and keeps the recording.
 - The vault retry test guards the waiting clip: a clip that the worker did not
   answer for keeps its bytes and its reason, the retry sends the same digest
   and the same job id, the retry turns the clip into a record, and the clip
-  stays in the vault until a delete arrives.
+  stays in the vault until a delete arrives. A clip whose local runtime fails
+  also stays in the vault, takes the same kept recording once the weights
+  leave, and lands on the retry.
 
 ### End to end tests
 
@@ -442,11 +448,11 @@ read them back from disk.
 
 A passing suite of all three layers leaves the speech model itself untested by
 design. The engine contract keeps that step behind a fixed boundary of three
-members, and the capture path picks the local speech engine while its model file
-sits in the ignored `models` folder. The tests drive that engine through a stand
-in runtime that writes the same word list shape, so the argument list, the file
-read, the word confidences, and the fallback are covered while the model weights
-stay out of the tracked tree.
+members, and the capture path and the speech worker pick the local speech
+engine while its model file sits in the ignored `models` folder. The tests
+drive that engine through a stand in runtime that writes the same word list
+shape, so the argument list, the file read, the word confidences, and the
+fallback are covered while the model weights stay out of the tracked tree.
 
 ### Running the suite
 

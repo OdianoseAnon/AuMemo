@@ -68,7 +68,8 @@ page never shows a control that cannot work.
 Decision 0006 moves the page flow to a browser vault and a speech worker that
 takes each note in windows. The capture route stays for a direct post, and its
 words come from the local speech engine while its model file sits in the
-ignored `models` folder.
+ignored `models` folder. The worker follows the same rule for every window of a
+note and keeps the scripted engine as its fallback.
 
 A capture takes the first free name in the recordings folder. A note that lands
 in the same millisecond as its neighbour moves one millisecond on for each
@@ -112,11 +113,11 @@ and the width of the page in all three viewports.
   root and server, so a browser run takes about as long as the slowest viewport.
 - The icon has one source image in `assets/aumemo-icon.svg`, and the favicon is
   generated from it into the ignored data root.
-- A capture reads its words through the local speech engine while its model
-  file sits in the ignored `models` folder, and through the scripted engine
-  otherwise. The browser checks read an empty model folder under their own data
-  roots, so they keep a fixed sample transcript and depend on no wording beyond
-  that sample.
+- A capture and a worker note read their words through the local speech engine
+  while its model file sits in the ignored `models` folder, and through the
+  scripted engine otherwise. The browser checks read an empty model folder under
+  their own data roots, so they keep a fixed sample transcript and depend on no
+  wording beyond that sample.
 - A capture that stops before the note is finished keeps the recording in the
   recordings folder and adds no entry, and the page says why in one sentence.
 - A reader needs the browser binaries once before the browser checks can run.
