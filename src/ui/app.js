@@ -7,10 +7,22 @@ import {
   captureSaveFailureSentence,
   captureStartFailureSentence,
   captureUnavailableSentence,
+  clipDeletedSentence,
+  clipMissingSentence,
   encodeWavBytes,
   mixChannels,
+  noteFinishedSentence,
+  noteVaultedSentence,
+  noteWaitingSentence,
   supportsCapture,
+  uploadProgressSentence,
+  uploadRetrySentence,
+  vaultVolatileSentence,
 } from '/src/ui/capture-view.js';
+import { digestBytes } from '/src/shared/content-digest.js';
+import { buildClipRecord, createVault } from '/src/ui/vault.js';
+import { buildClipRows, buildFolderRows } from '/src/ui/vault-view.js';
+import { buildJobId, discardJob, planNoteUpload, uploadNote } from '/src/ui/worker-client.js';
 
 const state = {
   tickMs: 100,
@@ -22,6 +34,11 @@ const state = {
   stream: null,
   chunks: [],
   saving: false,
+  sending: false,
+  vault: null,
+  client: null,
+  keptClips: [],
+  firstRender: null,
 };
 const storedThemeKey = 'aumemo-theme';
 
@@ -185,24 +202,128 @@ async function convertToWavBytes(recording) {
   }
 }
 
-async function postRecording(wavBytes) {
-  let response;
-  try {
-    response = await fetch('/api/capture', {
-      method: 'POST',
-      headers: { 'Content-Type': 'audio/wav' },
-      body: wavBytes,
-    });
-  } catch {
-    throw new Error(captureSaveFailureSentence());
+async function refreshVaultList() {
+  const section = byId('vault-section');
+  const list = byId('vault-list');
+  if (!state.vault) {
+    section.hidden = true;
+    list.replaceChildren();
+    return;
   }
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error ?? captureSaveFailureSentence());
-  return payload;
+  const clips = await state.vault.listClips();
+  const rows = buildClipRows(clips);
+  const folderRows = buildFolderRows(state.keptClips, clips);
+  list.replaceChildren(...rows.map(renderClipRow), ...folderRows.map(renderFolderRow));
+  section.hidden = rows.length === 0 && folderRows.length === 0;
 }
 
-// The recorded sound becomes a wave file in the page, and the server keeps the
-// clip in the recordings folder before any rule reads it.
+function renderClipRow(row) {
+  const item = element('article', 'vault-row');
+  item.dataset.clipDigest = row.digest;
+  item.append(element('h3', 'vault-time tabular', row.timeLabel));
+  item.append(element('p', 'vault-status', row.statusLabel));
+  item.append(element('p', 'vault-detail', row.detail));
+  const actions = element('div', 'entry-actions');
+  for (const action of row.actions) {
+    const button = element('button', 'control-quiet', action.label);
+    button.type = 'button';
+    button.dataset.clipAction = action.id;
+    button.addEventListener('click', () => pressClipAction(row.digest, action.id));
+    actions.append(button);
+  }
+  item.append(actions);
+  return item;
+}
+
+function renderFolderRow(row) {
+  const item = element('article', 'vault-row');
+  item.dataset.keptClip = row.fileName;
+  item.append(element('p', 'vault-detail', row.detail));
+  return item;
+}
+
+async function pressClipAction(digest, action) {
+  if (state.sending) return;
+  if (action === 'delete') {
+    await state.vault.deleteClip(digest);
+    setStatus(clipDeletedSentence());
+    await refreshVaultList();
+    return;
+  }
+  const clip = await state.vault.readClip(digest);
+  if (!clip) {
+    setStatus(clipMissingSentence());
+    await refreshVaultList();
+    return;
+  }
+  await sendClip(clip);
+}
+
+// The sound of the note leaves the page in the windows that the plan cut, and
+// the page holds the clip in the vault until the record answers or the person
+// deletes it, so a failed or closed worker never loses the note.
+async function sendClip(clip) {
+  if (state.sending || !state.client) return;
+  state.sending = true;
+  const jobId = buildJobId({ digest: clip.digest, recordedAt: clip.recordedAt });
+  try {
+    const planned = planNoteUpload({
+      bytes: clip.bytes,
+      digest: clip.digest,
+      recordedAt: clip.recordedAt,
+      jobId,
+      keepFileName: clip.keptFileName,
+      windows: state.client.windows,
+      minimumDurationMs: state.client.minimumDurationMs,
+    });
+    const result = await uploadNote({
+      manifest: planned.manifest,
+      windowBytes: planned.windowBytes,
+      jobsPath: state.client.workerPath,
+      upload: state.client.upload,
+      onProgress: ({ windowIndex, windowCount }) => setStatus(uploadProgressSentence(windowIndex + 1, windowCount)),
+      onRetry: ({ attempt, maxAttempts }) => setStatus(uploadRetrySentence(attempt, maxAttempts)),
+    });
+    await state.vault.updateClip(clip.digest, {
+      status: 'done',
+      recordId: result.recordId,
+      reason: null,
+      durationMs: planned.plan.durationMs,
+      windowCount: planned.windowBytes.length,
+    });
+    setStatus(noteFinishedSentence());
+    renderPage(await requestJson('/api/entries'));
+  } catch (error) {
+    const code = error?.code ?? 'worker.failed';
+    const keptFileName = error?.keptFileName ?? clip.keptFileName ?? null;
+    await discardJob({ jobId, jobsPath: state.client.workerPath });
+    await state.vault.updateClip(clip.digest, {
+      status: 'pending',
+      reason: code,
+      keptFileName,
+      attempts: (clip.attempts ?? 0) + 1,
+    });
+    setStatus(noteWaitingSentence(code, keptFileName));
+  } finally {
+    state.sending = false;
+    await refreshVaultList();
+  }
+}
+
+async function keepAndSendNote(bytes) {
+  if (!state.vault && state.firstRender) await state.firstRender;
+  if (!state.vault) throw new Error(captureSaveFailureSentence());
+  const recordedAt = new Date().toISOString();
+  const { digest } = await digestBytes(bytes);
+  await state.vault.saveClip(buildClipRecord({ digest, bytes, recordedAt }));
+  setStatus(noteVaultedSentence());
+  await refreshVaultList();
+  const clip = await state.vault.readClip(digest);
+  if (clip) await sendClip(clip);
+}
+
+// The recorded sound becomes a wave file in the page, the vault keeps the whole
+// clip before anything leaves the page, and the worker turns it into a record.
 async function receiveRecording(mimeType) {
   state.saving = true;
   stopTimer();
@@ -212,8 +333,7 @@ async function receiveRecording(mimeType) {
     const recording = new Blob(state.chunks, { type: mimeType });
     state.chunks = [];
     releaseStream();
-    renderPage(await postRecording(await convertToWavBytes(recording)));
-    setStatus('Saved the note. It sits at the top of the entries.');
+    await keepAndSendNote(await convertToWavBytes(recording));
   } catch (error) {
     setStatus(error.message);
   } finally {
@@ -267,6 +387,13 @@ function renderDetails(entry) {
     facts.append(element('dd', 'fact-value tabular', fact.value));
   }
   details.append(facts);
+  details.append(element('h3', 'details-title', 'Pipeline notes'));
+  const notes = element('dl', 'facts');
+  for (const fact of entry.details.diagnostics ?? []) {
+    notes.append(element('dt', 'fact-label', fact.label));
+    notes.append(element('dd', 'fact-value tabular', fact.value));
+  }
+  details.append(notes);
   return details;
 }
 
@@ -362,13 +489,41 @@ function renderDays(days) {
   byId('day-empty').hidden = days.length > 0;
 }
 
+// The payload carries the client settings and the clips that wait in the
+// recordings folder, so the page opens the vault once and keeps the list of
+// folder clips beside the entries.
+function rememberClient(payload) {
+  if (payload.client) state.client = payload.client;
+  state.keptClips = payload.keptClips ?? state.keptClips;
+  if (!state.vault && state.client?.vault) {
+    state.vault = createVault({ vault: state.client.vault });
+    state.vault.isDurable().then((durable) => {
+      if (!durable) setStatus(vaultVolatileSentence());
+    }).catch(() => {});
+  }
+}
+
 function renderPage(payload) {
   if (payload.readingWidthChars) {
     document.documentElement.style.setProperty('--reading-width', `${payload.readingWidthChars}ch`);
   }
   if (payload.elapsedTickMs) state.tickMs = payload.elapsedTickMs;
+  rememberClient(payload);
   renderEntries(payload.entries ?? []);
   renderDays(payload.days ?? []);
+  refreshVaultList().catch(() => {});
+}
+
+// The first payload opens the vault and draws the page, and the body carries a
+// ready mark once it lands, so a browser check never counts entries early.
+async function renderFirstPayload() {
+  try {
+    renderPage(await requestJson('/api/entries'));
+  } catch (error) {
+    setStatus(error.message);
+  }
+  document.body.dataset.ready = 'true';
+  if (!canRecordHere()) showCaptureUnavailable();
 }
 
 async function start() {
@@ -378,12 +533,8 @@ async function start() {
     if (state.theme === 'system') applyTheme('system');
   });
   applyTheme(readStoredTheme());
-  try {
-    renderPage(await requestJson('/api/entries'));
-  } catch (error) {
-    setStatus(error.message);
-  }
-  if (!canRecordHere()) showCaptureUnavailable();
+  state.firstRender = renderFirstPayload();
+  await state.firstRender;
 }
 
 start();

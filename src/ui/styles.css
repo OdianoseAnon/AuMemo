@@ -274,6 +274,42 @@ body[data-recording="true"] .amplitude span {
   padding-top: 0.75rem;
 }
 
+.vault-row {
+  border-top: 1px solid var(--rule);
+  padding: 1rem 0;
+}
+
+.vault-row:first-child {
+  border-top: 0;
+  padding-top: 0.25rem;
+}
+
+.vault-time {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.vault-status {
+  margin: 0 0 0.35rem;
+  color: var(--ink-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vault-detail {
+  margin: 0;
+  max-width: var(--reading-width);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.vault-row .entry-actions {
+  margin-top: 0.75rem;
+}
+
 .details-summary {
   cursor: pointer;
   color: var(--ink);

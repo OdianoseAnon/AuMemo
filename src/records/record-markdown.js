@@ -39,6 +39,13 @@ export function renderRecordMarkdown(record) {
   lines.push(`- Duration: ${describeMilliseconds(record.audio.durationMs)}`);
   lines.push(`- Sample rate: ${describeNumber(record.audio.sampleRateHz, 'hertz')}`);
   lines.push(`- Channels: ${describeCount(record.audio.channelCount, 'channel')}`);
+  if (record.audio.digest) lines.push(`- Digest: ${record.audio.digest}`);
+  if (record.audio.windowCount !== null && record.audio.windowCount !== undefined) {
+    lines.push(`- Windows: ${describeCount(record.audio.windowCount, 'window')}`);
+  }
+  if (record.transcript?.redaction?.appliedCount) {
+    lines.push(`- Redacted phrases: ${record.transcript.redaction.appliedCount}`);
+  }
   lines.push('', `Record id: ${record.id}`, '');
   lines.push(`Export format version: ${record.schemaVersion}`);
   return `${lines.join('\n')}\n`;

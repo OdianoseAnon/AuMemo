@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { defaultSettings } from '../settings/config.js';
 import { buildEntryViews } from './entry-view.js';
 import { applyCheckIn, buildDayRows } from './timeline-view.js';
-import { audioFilePath, findRecord, readCheckIns, readRecords, recordFilePath, writeCheckIns } from './entry-store.js';
+import { audioFilePath, findRecord, readCheckIns, readKeptClips, readRecords, recordFilePath, writeCheckIns } from './entry-store.js';
 import { buildFavicon } from './icon-build.js';
-import { captureUnfinishedSentence } from './capture-view.js';
+import { captureUnfinishedSentence, workerUnreachableSentence } from './capture-view.js';
 import { captureEntry, nameRecording } from './mock-core.js';
 
 // The preview server serves the page, the modules that the page imports, and
@@ -98,6 +98,14 @@ async function buildPagePayload(settings, captured = null) {
     eventTags: [...settings.ui.eventTags],
     readingWidthChars: settings.ui.readingWidthChars,
     elapsedTickMs: settings.ui.elapsedTickMs,
+    keptClips: await readKeptClips(settings, records),
+    client: {
+      vault: settings.vault,
+      windows: settings.windows,
+      upload: settings.upload,
+      workerPath: settings.worker.clientPath,
+      minimumDurationMs: settings.audio.minimumDurationMs,
+    },
   };
 }
 
@@ -161,9 +169,40 @@ async function sendAudio(response, settings, recordId) {
   }
 }
 
-export function createUiHandler({ settings = defaultSettings, now = () => new Date() } = {}) {
+// The worker listens on the loopback address alone, and the page reaches it
+// through this server. The relay forwards the method, the body, and the answer
+// of the worker as they are, and a worker that is gone answers with one plain
+// sentence and the code that the page reads.
+async function handleWorkerRelay(request, response, context, urlPath, search) {
+  const method = request.method ?? 'GET';
+  const carriesBody = method === 'POST' || method === 'PUT';
+  const body = carriesBody ? await readBinaryBody(request, context.settings.audio.maxFileSizeBytes) : undefined;
+  if (body === null) {
+    return sendJson(response, 413, { error: captureUnfinishedSentence('audio.size-too-large'), code: 'audio.size-too-large' });
+  }
+  const headers = carriesBody ? { 'Content-Type': request.headers['content-type'] ?? 'application/octet-stream' } : {};
+  let answer;
+  try {
+    answer = await fetch(new URL(`${urlPath}${search}`, context.workerUrl), { method, headers, body });
+  } catch {
+    return sendJson(response, 502, {
+      error: workerUnreachableSentence(),
+      code: 'worker.unreachable',
+      keptFileName: null,
+    });
+  }
+  const text = await answer.text();
+  sendText(response, answer.status, text, answer.headers.get('content-type') ?? 'application/json; charset=utf-8');
+}
+
+export function createUiHandler({ settings = defaultSettings, now = () => new Date(), workerUrl } = {}) {
   let faviconMarkup = null;
-  const context = { settings, now };
+  const context = {
+    settings,
+    now,
+    workerUrl: workerUrl ?? `http://${settings.worker.host}:${settings.worker.port}`,
+  };
+  const clientPath = settings.worker.clientPath;
   return async function handle(request, response) {
     let parts = [];
     try {
@@ -173,6 +212,9 @@ export function createUiHandler({ settings = defaultSettings, now = () => new Da
       if (request.method === 'POST' && urlPath === '/api/capture') return await handleCapture(request, response, context);
       if (request.method === 'POST' && urlPath === '/api/check-ins') return await handleCheckIn(request, response, context);
       if (request.method === 'GET' && urlPath === '/api/entries') return sendJson(response, 200, await buildPagePayload(settings));
+      if (urlPath === clientPath || urlPath.startsWith(`${clientPath}/`)) {
+        return await handleWorkerRelay(request, response, context, urlPath, url.search);
+      }
       if (request.method === 'GET' && urlPath.startsWith('/api/download/')) return await sendDownload(response, settings, parts[2], parts[3]);
       if (request.method === 'GET' && urlPath.startsWith('/api/audio/')) return await sendAudio(response, settings, parts[2]);
       if (request.method === 'GET' && urlPath === '/favicon.svg') {
@@ -187,8 +229,14 @@ export function createUiHandler({ settings = defaultSettings, now = () => new Da
   };
 }
 
-export async function startUiServer({ settings = defaultSettings, port = settings.ui.port, host = settings.ui.host, now } = {}) {
-  const server = createServer(createUiHandler({ settings, now }));
+export async function startUiServer({
+  settings = defaultSettings,
+  port = settings.ui.port,
+  host = settings.ui.host,
+  now,
+  workerUrl,
+} = {}) {
+  const server = createServer(createUiHandler({ settings, now, workerUrl }));
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, resolve);

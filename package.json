@@ -15,7 +15,9 @@
     "test:ui": "playwright test",
     "test:ui:watch": "playwright test --ui",
     "test:ui:report": "playwright show-report var/ui-artifacts/html-report",
-    "preview": "node scripts/serve-ui.js",
+    "preview": "node scripts/serve-stack.js",
+    "preview:page": "node scripts/serve-ui.js",
+    "worker": "node scripts/serve-worker.js",
     "build:icon": "node scripts/build-icon.js",
     "demo:offload": "node scripts/demo-offload.js",
     "demo:food-log": "node scripts/demo-food-log.js"

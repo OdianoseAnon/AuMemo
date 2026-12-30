@@ -3,8 +3,20 @@ import { formatStamp, toIsoTime } from '../shared/time.js';
 import { defaultSettings } from '../settings/config.js';
 import { buildHabitPrompts } from './habit-prompts.js';
 
-export function buildRecord({ clip, transcript, grammar, extractive, settings = defaultSettings, now = new Date() }) {
+export function buildRecord({
+  clip,
+  transcript,
+  grammar,
+  extractive,
+  settings = defaultSettings,
+  now = new Date(),
+  diagnostics = {},
+}) {
   const createdAt = toIsoTime(now);
+  const redaction = transcript.redaction ?? { appliedCount: 0, patternIds: [] };
+  const seam = transcript.seam
+    ? { windowCount: transcript.seam.windowCount, trimmedCount: transcript.seam.trimmedCount, keepBothCount: transcript.seam.keepBothCount }
+    : null;
   return {
     schemaVersion: 1,
     id: `record-${formatStamp(createdAt)}`,
@@ -15,6 +27,10 @@ export function buildRecord({ clip, transcript, grammar, extractive, settings = 
       durationMs: clip.durationMs,
       sampleRateHz: clip.sampleRateHz,
       channelCount: clip.channelCount,
+      digest: clip.digest ?? null,
+      windowCount: clip.windowCount ?? null,
+      windowSizeMs: clip.windowSizeMs ?? null,
+      overlapMs: clip.overlapMs ?? null,
     },
     transcript: {
       text: transcript.text,
@@ -23,6 +39,8 @@ export function buildRecord({ clip, transcript, grammar, extractive, settings = 
       lowConfidenceRatio: transcript.lowConfidenceRatio,
       reviewSuggested: transcript.reviewSuggested === true,
       lowConfidence: [...(transcript.lowConfidence ?? [])],
+      redaction: { appliedCount: redaction.appliedCount ?? 0, patternIds: [...(redaction.patternIds ?? [])] },
+      seam,
       segments: transcript.segments.map((segment) => ({
         index: segment.index,
         text: segment.text,
@@ -30,6 +48,16 @@ export function buildRecord({ clip, transcript, grammar, extractive, settings = 
         endMs: segment.endMs,
         confidence: segment.confidence,
       })),
+    },
+    diagnostics: {
+      engineName: diagnostics.engineName ?? transcript.engineName ?? 'unknown',
+      segmentCount: diagnostics.segmentCount ?? transcript.segments.length,
+      fillerRemovedCount: diagnostics.fillerRemovedCount ?? 0,
+      redactionAppliedCount: diagnostics.redactionAppliedCount ?? 0,
+      redactionPatternIds: [...(diagnostics.redactionPatternIds ?? [])],
+      seamTrimmedCount: diagnostics.seamTrimmedCount ?? 0,
+      seamKeepBothCount: diagnostics.seamKeepBothCount ?? 0,
+      windowCount: clip.windowCount ?? null,
     },
     grammar: {
       findings: grammar.findings,

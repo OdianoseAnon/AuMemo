@@ -25,6 +25,7 @@ test('the offload pipeline runs every stage in order', async () => {
   assert.deepEqual(result.stages.map((stage) => stage.stage), [
     'transcribe',
     'remove-fillers',
+    'redact-text',
     'analyse-grammar',
     'extract-summary',
     'build-record',

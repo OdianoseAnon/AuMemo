@@ -21,12 +21,34 @@ async function seedNote(page) {
     data: buildWavFile(),
   });
   expect(response.status()).toBe(200);
+  await openPage(page);
+  const entry = page.locator('.entry').first();
+  await expect(entry).toBeVisible();
+  return entry;
+}
+
+// The page marks its body as ready once the first payload is drawn, so a check
+// never counts entries while the first fetch still runs.
+async function openPage(page) {
   await page.goto('/');
-  return page.locator('.entry').first();
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+}
+
+// The vault checks close the worker with a routed answer, so the page keeps the
+// clip and offers a retry after a reload, and then let the real worker answer so
+// the same clip becomes a record.
+const workerRoute = '**/api/worker/jobs**';
+
+async function recordNote(page) {
+  const trigger = page.locator(recordTrigger);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(700);
+  await trigger.click();
 }
 
 test('the page opens on the capture view with a record trigger and a tabular elapsed timer', async ({ page }) => {
-  await page.goto('/');
+  await openPage(page);
   const trigger = page.locator(recordTrigger);
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveText('Record a note');
@@ -47,7 +69,7 @@ test('the page opens on the capture view with a record trigger and a tabular ela
 });
 
 test('the capture view records a note where a microphone can be reached and says so plainly where it cannot', async ({ page }) => {
-  await page.goto('/');
+  await openPage(page);
   const trigger = page.locator(recordTrigger);
   if (!(await browserCanRecord(page))) {
     await expect(trigger).toBeDisabled();
@@ -113,7 +135,7 @@ test('a check-in and its tags stay empty until the person types and presses', as
   const date = '2001-01-01';
   const note = `A late lunch and a short night, written in the ${project} viewport.`;
   await page.request.post('/api/check-ins', { data: { date, note: '', tags: [] } });
-  await page.goto('/');
+  await openPage(page);
   const day = page.locator(`.day[data-date="${date}"]`);
   await expect(day.locator('.day-entries')).toHaveCount(0);
   await expect(day.locator('.checkin-note')).toHaveValue('');
@@ -191,7 +213,7 @@ test('the page holds its reading contrast and its width in light and dark', asyn
 });
 
 test('the colour control flips the page between the light and the dark setting', async ({ page }) => {
-  await page.goto('/');
+  await openPage(page);
   const toggle = page.locator('#theme-toggle');
   const readBackground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await readBackground();
@@ -201,4 +223,72 @@ test('the colour control flips the page between the light and the dark setting',
   expect(after).not.toBe(before);
   await toggle.click();
   expect(await readBackground()).toBe(before);
+});
+
+test('a note waits in the vault when the worker is closed and lands after a reload and a retry', async ({ page }) => {
+  await openPage(page);
+  if (!(await browserCanRecord(page))) {
+    await expect(page.locator('#vault-section')).toBeHidden();
+    return;
+  }
+  await page.route(workerRoute, (route) => route.fulfill({
+    status: 502,
+    contentType: 'application/json; charset=utf-8',
+    body: JSON.stringify({
+      error: 'The speech worker did not answer.',
+      code: 'worker.unreachable',
+      keptFileName: null,
+    }),
+  }));
+  const entriesBefore = await page.locator('.entry').count();
+  await recordNote(page);
+  const section = page.locator('#vault-section');
+  await expect(section).toBeVisible();
+  await expect(page.locator('.vault-row')).toHaveCount(1);
+  await expect(page.locator('.vault-status')).toHaveText('Waiting for the speech worker');
+  await expect(page.locator('.vault-detail')).toContainText('did not answer');
+  await expect(page.locator('#capture-status')).toContainText('Try this note again');
+  await expect(page.locator('.entry')).toHaveCount(entriesBefore);
+
+  await page.reload();
+  await expect(section).toBeVisible();
+  await expect(page.locator('.vault-row')).toHaveCount(1);
+  await expect(page.locator('.vault-detail')).toContainText('did not answer');
+  await expect(page.locator('.vault-row button[data-clip-action="retry"]')).toHaveText('Try this note again');
+  await expect(page.locator('.vault-row button[data-clip-action="delete"]')).toHaveText('Delete this note');
+
+  await page.unroute(workerRoute);
+  await page.locator('.vault-row button[data-clip-action="retry"]').click();
+  await expect(page.locator('.entry')).toHaveCount(entriesBefore + 1);
+  await expect(page.locator('#capture-status')).toContainText('Saved the note');
+  await expect(page.locator('.vault-status')).toHaveText('Saved as a record');
+  await expect(page.locator('.vault-row button[data-clip-action="retry"]')).toHaveCount(0);
+  await expect(page.locator('.vault-row button[data-clip-action="delete"]')).toHaveText('Delete the browser copy');
+});
+
+test('the vault keeps the browser copy of a finished note until the person deletes it', async ({ page }) => {
+  await openPage(page);
+  if (!(await browserCanRecord(page))) {
+    await expect(page.locator('#vault-section')).toBeHidden();
+    return;
+  }
+  const entriesBefore = await page.locator('.entry').count();
+  await recordNote(page);
+  await expect(page.locator('.entry')).toHaveCount(entriesBefore + 1);
+  await expect(page.locator('#capture-status')).toContainText('let go of its copy');
+  await expect(page.locator('.vault-status')).toHaveText('Saved as a record');
+  await expect(page.locator('.vault-detail')).toContainText('holds the words of this note');
+
+  await page.reload();
+  await expect(page.locator('.vault-row button[data-clip-action="delete"]')).toHaveText('Delete the browser copy');
+  await expect(page.locator('#vault-section')).toBeVisible();
+  await page.locator('.vault-row button[data-clip-action="delete"]').click();
+  await expect(page.locator('#vault-section')).toBeHidden();
+  await expect(page.locator('.vault-row')).toHaveCount(0);
+  await expect(page.locator('#capture-status')).toHaveText('The browser copy of that note is gone.');
+  await expect(page.locator('.entry')).toHaveCount(entriesBefore + 1);
+  const entry = page.locator('.entry').first();
+  await entry.locator('details.entry-details summary').click();
+  await expect(entry.locator('details.entry-details')).toContainText('Pipeline notes');
+  await expect(entry.locator('details.entry-details')).toContainText('scripted-worker');
 });

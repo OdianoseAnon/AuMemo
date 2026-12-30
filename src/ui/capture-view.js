@@ -34,14 +34,68 @@ const unfinishedReasons = new Map([
   ['transcription.empty-result', 'The words of the recording came back empty'],
   ['transcription.below-threshold', 'The words of the recording came back too unclear to keep'],
   ['capture.write-failed', 'The recording could not be written to the data folder'],
+  ['worker.unreachable', 'The speech worker did not answer'],
+  ['worker.manifest-mismatch', 'The parts of the note did not add up to the note that was recorded'],
+  ['worker.window-mismatch', 'A part of the note did not arrive whole'],
+  ['worker.windows-missing', 'A part of the note did not reach the worker'],
+  ['worker.job-missing', 'The speech worker lost the note halfway'],
+  ['worker.route-missing', 'The speech worker holds no path for the page to call'],
 ]);
 
 // A capture that stops before it finishes answers with one sentence that says
 // why, and names the kept recording when one stays in the recordings folder.
+export function unfinishedReason(code) {
+  return unfinishedReasons.get(code) ?? 'The note could not be finished';
+}
+
 export function captureUnfinishedSentence(code, keptFileName = null) {
-  const reason = unfinishedReasons.get(code) ?? 'The note could not be finished';
+  const reason = unfinishedReason(code);
   if (!keptFileName) return `${reason}, so nothing was saved. ${quietestNote}`;
   return `${reason}. The recording stays in the recordings folder as ${keptFileName}.`;
+}
+
+// A note that reaches the vault has not reached a record yet, so the page says
+// where the clip sits and what the speech worker is doing with it.
+export function noteVaultedSentence() {
+  return 'The note is kept in this browser. Sending it to the speech worker now.';
+}
+
+export function uploadProgressSentence(sentCount, windowCount) {
+  return `Sent part ${sentCount} of ${windowCount} of the note to the speech worker.`;
+}
+
+export function uploadRetrySentence(attemptNumber, maxAttempts) {
+  return `The speech worker did not answer, so the page tries once more. Try ${attemptNumber} of ${maxAttempts}.`;
+}
+
+export function noteFinishedSentence() {
+  return 'Saved the note. It sits at the top of the entries, and the speech worker let go of its copy.';
+}
+
+export function noteWaitingSentence(code, keptFileName = null) {
+  const reason = unfinishedReason(code);
+  if (!keptFileName) return `${reason}. The browser keeps the note, so press Try this note again to send it once more.`;
+  return `${reason}. The browser keeps the note, and the recordings folder holds ${keptFileName}. Press Try this note again.`;
+}
+
+export function clipDeletedSentence() {
+  return 'The browser copy of that note is gone.';
+}
+
+export function clipMissingSentence() {
+  return 'This browser holds no copy of that note.';
+}
+
+export function vaultVolatileSentence() {
+  return 'This browser cannot keep a note across a reload, so a copy stays only until the page closes.';
+}
+
+export function keptClipSentence(fileName) {
+  return `The recordings folder holds ${fileName}, and no record names it. This browser holds no copy to send again.`;
+}
+
+export function workerUnreachableSentence() {
+  return 'The speech worker did not answer.';
 }
 
 // Average every channel into one track, so a stereo microphone still lands as

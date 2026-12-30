@@ -42,7 +42,7 @@ export function nameRecording({ now = new Date(), settings = defaultSettings } =
 
 // The recording is written to disk before any step reads it, so a step that
 // stops keeps the sound of the note in the recordings folder.
-export async function captureEntry({ bytes, settings = defaultSettings, now = new Date(), segments = sampleSegments() } = {}) {
+export async function writeRecordingCopy({ bytes, settings = defaultSettings, now = new Date() } = {}) {
   const fileName = nameRecording({ now, settings });
   const filePath = resolveDataPath(settings, settings.recordings.folder, fileName);
   try {
@@ -51,6 +51,11 @@ export async function captureEntry({ bytes, settings = defaultSettings, now = ne
   } catch {
     throw new AppError('capture.write-failed', 'The recording could not be written to the data folder.');
   }
+  return Object.freeze({ fileName, filePath });
+}
+
+export async function captureEntry({ bytes, settings = defaultSettings, now = new Date(), segments = sampleSegments() } = {}) {
+  const { filePath } = await writeRecordingCopy({ bytes, settings, now });
   const clip = ingestAudio({ filePath, byteLength: bytes.length, recordedAt: now, buffer: bytes }, settings);
   const engine = createScriptedEngine({ name: 'scripted-preview', formats: ['wav'], scripts: { [clip.filePath]: segments } });
   return runOffloadToExport({ clip, engine, settings, now });
