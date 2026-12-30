@@ -11,10 +11,10 @@ function postCapture(baseUrl, bytes = buildWavFile()) {
   return fetch(`${baseUrl}/api/capture`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: bytes });
 }
 
-async function withServer(run) {
+async function withServer(run, { now } = {}) {
   const dataRoot = await mkdtemp(path.join(os.tmpdir(), 'aumemo-ui-'));
-  const settings = loadSettings({ dataRoot });
-  const started = await startUiServer({ settings, port: 0 });
+  const settings = loadSettings({ dataRoot, modelRoot: path.join(dataRoot, 'models') });
+  const started = await startUiServer({ settings, port: 0, now });
   try {
     await run({ settings, baseUrl: started.url, dataRoot });
   } finally {
@@ -142,4 +142,22 @@ test('a recording shorter than the shortest note stays kept and answers with a p
     const entries = await (await fetch(`${baseUrl}/api/entries`)).json();
     assert.equal(entries.entries.length, 0);
   });
+});
+
+test('two notes captured in the same millisecond both reach the entry list', async () => {
+  const frozen = () => new Date('2026-12-27T09:15:00.000Z');
+  await withServer(async ({ settings, baseUrl }) => {
+    const first = await (await postCapture(baseUrl)).json();
+    const second = await (await postCapture(baseUrl)).json();
+    assert.equal(first.entries.length, 1);
+    assert.equal(second.entries.length, 2);
+    assert.deepEqual(second.entries.map((entry) => entry.id).sort(), [
+      'record-2026-12-27T09-15-00-000Z',
+      'record-2026-12-27T09-15-00-001Z',
+    ]);
+    assert.deepEqual((await readdir(path.join(settings.dataRoot, 'recordings'))).sort(), [
+      'note-2026-12-27T09-15-00-000Z.wav',
+      'note-2026-12-27T09-15-00-001Z.wav',
+    ]);
+  }, { now: frozen });
 });

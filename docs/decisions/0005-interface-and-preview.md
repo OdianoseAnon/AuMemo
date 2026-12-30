@@ -54,13 +54,22 @@ page redraws from one value and never patches a row by hand.
 
 The page records the sound of a note through the browser microphone, turns the
 recording into a wave file, and posts the bytes to the capture route. The
-adapter in `src/ui/mock-core.js` stands where the speech engine will stand. It
-writes the clip into the recordings folder of the data root under a name of its
-own, hands the clip to the same ingest step and the same relay engine that the
-demo script uses, and returns the record that the chain exports. A real speech
-engine replaces the engine that the file builds, and the page keeps the route.
-A browser with no recorder answers in one plain sentence and disables the record
-trigger, so the page never shows a control that cannot work.
+capture step in `src/ui/mock-core.js` writes the clip into the recordings folder
+of the data root under a name of its own, then hands the clip to the same
+ingest step and the same pipeline that the demo script uses, and returns the
+record that the chain exports. The registry in
+`src/audio/transcription-adapter.js` holds the local speech engine and the
+scripted engine. The local engine answers while its model file sits in the
+ignored `models` folder, and the scripted engine answers otherwise, so a fresh
+clone, an offline run, and a browser check all finish a note. A browser with no
+recorder answers in one plain sentence and disables the record trigger, so the
+page never shows a control that cannot work.
+
+A capture takes the first free name in the recordings folder. A note that lands
+in the same millisecond as its neighbour moves one millisecond on for each
+attempt, so two notes keep two clips, two clip ids, and two record ids. A step
+that stops after the write names the kept file on its failure, so the server
+can say where the recording stays in one plain sentence.
 
 ## The browser checks
 
@@ -71,8 +80,11 @@ inside the ignored folder `var/ui-artifacts`, so the three run at the same time
 and a run never touches the notes that the preview itself reads. The three
 folder names under that artifact folder and the wait for a ready server sit in
 the `ui` block of `src/settings/config.js`, so the browser config reads them
-rather than spelling a name of its own. A failed check keeps a trace and a
-screenshot under the same folder, and the report opens from one command.
+rather than spelling a name of its own. Each viewport reads its model weights
+from an empty folder under its own data root, so a check records through the
+scripted engine even on a machine that holds a speech model. A failed check
+keeps a trace and a screenshot under the same folder, and the report opens from
+one command.
 
 The node suite stays the one command that runs without a network. The browser
 checks run under their own command, and the browser binaries are installed once
@@ -94,10 +106,11 @@ and the width of the page in all three viewports.
   root and server, so a browser run takes about as long as the slowest viewport.
 - The icon has one source image in `assets/aumemo-icon.svg`, and the favicon is
   generated from it into the ignored data root.
-- The capture step answers with a fixed sample transcript, so the sound of a
-  note comes from the microphone while its words come from the relay engine.
-  Until the speech engine lands, every captured note reads the same, and no
-  check depends on the wording of a note beyond the sample.
+- A capture reads its words through the local speech engine while its model
+  file sits in the ignored `models` folder, and through the scripted engine
+  otherwise. The browser checks read an empty model folder under their own data
+  roots, so they keep a fixed sample transcript and depend on no wording beyond
+  that sample.
 - A capture that stops before the note is finished keeps the recording in the
   recordings folder and adds no entry, and the page says why in one sentence.
 - A reader needs the browser binaries once before the browser checks can run.

@@ -43,6 +43,18 @@ export function createEngineRegistry() {
   return api;
 }
 
+// A capture path registers every engine that may answer and hands the registry
+// the choices in order of preference. A choice carries a ready check when its
+// engine depends on a file that may be missing, and the first engine whose
+// check passes answers the note.
+export function selectEngine(registry, choices) {
+  for (const choice of choices) {
+    if (!registry.has(choice.name)) continue;
+    if (typeof choice.ready !== 'function' || choice.ready()) return registry.resolve(choice.name);
+  }
+  throw new AppError('transcription.no-engine-ready', 'No registered transcription engine is ready to answer.');
+}
+
 export function normaliseTranscript(result, settings = defaultSettings) {
   const thresholds = settings.transcription;
   const rawSegments = Array.isArray(result?.segments) ? result.segments : [];

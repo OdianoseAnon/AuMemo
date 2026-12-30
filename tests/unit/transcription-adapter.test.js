@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ingestAudio } from '../../src/audio/audio-ingest.js';
+import { createLocalSpeechEngine } from '../../src/audio/local-speech-engine.js';
 import { createScriptedEngine } from '../../src/audio/scripted-engine.js';
 import {
   assertEngineContract,
   createEngineRegistry,
   normaliseTranscript,
+  selectEngine,
   transcribeClip,
 } from '../../src/audio/transcription-adapter.js';
 import { defaultSettings } from '../../src/settings/config.js';
@@ -90,4 +92,33 @@ test('a scripted engine reports a missing script', async () => {
   const clip = buildClip();
   const engine = createScriptedEngine({ name: 'scripted', formats: ['wav'], scripts: {} });
   await assert.rejects(() => transcribeClip(clip, engine, defaultSettings), { code: 'transcription.script-missing' });
+});
+
+test('the adapter picks the local engine while its weights are in place and the scripted engine otherwise', () => {
+  const registry = createEngineRegistry();
+  const local = createLocalSpeechEngine({ settings: defaultSettings, weightsExist: () => true, runner: async () => true });
+  const scripted = createScriptedEngine({ name: 'scripted-preview', formats: ['wav'], scripts: {} });
+  registry.register(local);
+  registry.register(scripted);
+  let weightsInPlace = true;
+  const choices = [
+    { name: 'local-speech', ready: () => weightsInPlace },
+    { name: 'scripted-preview' },
+  ];
+  assert.equal(selectEngine(registry, choices), local);
+  weightsInPlace = false;
+  assert.equal(selectEngine(registry, choices), scripted);
+});
+
+test('a registry with no ready engine reports that no engine can answer', () => {
+  const registry = createEngineRegistry();
+  registry.register(createScriptedEngine({ name: 'scripted-preview', formats: ['wav'], scripts: {} }));
+  assert.throws(
+    () => selectEngine(registry, [{ name: 'local-speech', ready: () => true }]),
+    { code: 'transcription.no-engine-ready' },
+  );
+  assert.throws(
+    () => selectEngine(registry, [{ name: 'scripted-preview', ready: () => false }]),
+    { code: 'transcription.no-engine-ready' },
+  );
 });

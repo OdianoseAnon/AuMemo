@@ -226,11 +226,14 @@ touching the disk.
   `records` or `food-logs` and fails with `settings.unknown-export-kind` on any
   other kind. Callers: `buildRecordFilePaths` and the food log path builder.
 
-The default settings hold the data root `var`, the allowed formats, the size and
-duration limits, the three transcription thresholds, the filler lists, the
-sentence word limit, the titling counts and stop words, the recordings folder,
-the export folder names and file name prefixes, the habit check-in templates,
-the nutrition cache lifetime, and the flag block.
+The default settings hold the data root `var`, the model folder `models`, the
+allowed formats, the size and duration limits, the three transcription
+thresholds, the local engine block with its runtime name, model file, output
+folder, and time limit, the fallback engine name, the filler lists, the
+sentence word limit, the titling counts and stop words, the recordings folder
+with its file name prefix and its name attempt limit, the export folder names
+and file name prefixes, the habit check-in templates, the nutrition cache
+lifetime, and the flag block.
 
 ### `src/settings/feature-flags.js`
 
@@ -285,6 +288,10 @@ the nutrition cache lifetime, and the flag block.
   `resolve`, `has`, and `list`. `resolve` fails with
   `transcription.engine-unknown`. Callers: entry points that choose an engine,
   and the adapter test.
+- `selectEngine` walks the choices in order, skips a name that the registry does
+  not hold, and asks a choice for its ready check before it answers. It fails
+  with `transcription.no-engine-ready` when no choice is ready. Callers: the
+  preview capture step and the adapter test.
 - `normaliseTranscript` drops segments below `transcription.segmentThreshold`,
   marks words below `transcription.wordThreshold`, joins the kept text, and
   counts the low confidence words and the average confidence. It fails with
@@ -303,6 +310,33 @@ the nutrition cache lifetime, and the flag block.
   `transcription.script-missing` when no script is stored. The engine is checked
   by `assertEngineContract` before it is returned. Callers: the tests and the
   demo script.
+
+### `src/audio/local-speech-engine.js`
+
+- `modelWeightsPath` and `hasModelWeights` point at the model file under the
+  configured model folder and tell whether it is there. Callers: the preview
+  capture step and the engine test.
+- `runRuntimeProcess` starts the speech runtime with the configured arguments
+  and waits for it. It fails with `transcription.runtime-failed` when the
+  runtime cannot start or stops with a failing code, and with
+  `transcription.runtime-timeout` when the time limit passes. Callers:
+  `createLocalSpeechEngine` as its default runner and the engine test.
+- `tokensToWords` groups runtime tokens into words, opens a new word at each
+  token that starts with a space, drops special tokens such as a time mark, and
+  averages the token chance for each word. Callers: `segmentsFromRuntime` and
+  the engine test.
+- `segmentsFromRuntime` and `parseRuntimeJson` turn the word list that the
+  runtime writes into the segments that the adapter reads, with the offsets in
+  milliseconds and the average word chance as the segment confidence. They fail
+  with `transcription.runtime-output-invalid` when the file is missing, is not
+  JSON, or holds no transcription list. Callers: `createLocalSpeechEngine` and
+  the engine test.
+- `createLocalSpeechEngine` builds the engine from the name, the format list,
+  the runtime name, the model file, the output folder, and the time limit in
+  the settings. A missing model file fails with
+  `transcription.weights-missing` before the runtime is called. The runtime
+  call and the file check can be replaced, so no test needs a speech model.
+  Callers: the preview capture step and the adapter and engine tests.
 
 ### `src/text/filler-removal.js`
 
@@ -429,6 +463,7 @@ a caller can show one message per code.
 | `src/audio/audio-ingest.js` | Format check, WAV header, clip id, ingest |
 | `src/audio/transcription-adapter.js` | Engine contract, registry, filter |
 | `src/audio/scripted-engine.js` | Replay engine for tests and the demo |
+| `src/audio/local-speech-engine.js` | Runtime call, token words, segments |
 | `src/text/filler-removal.js` | Phrase list, span removal, tidy pass |
 | `src/text/grammar-heuristics.js` | Six checks, summary, code list |
 | `src/text/extractive-titling.js` | Word ranking, title, preface |
@@ -464,7 +499,9 @@ short form is:
 
 A new setting reaches the whole chain through one line in
 `src/settings/config.js`. A new speech engine needs only the three members of
-the engine contract, so a local model can replace the scripted engine without a
-change to the pipeline. The trade is that the ranker is fixed and cannot learn
-from a title that a person edits by hand; a later decision would need to add a
-correction step.
+the engine contract. The capture path already picks the local speech engine
+while its model file sits in the ignored `models` folder and the scripted
+engine otherwise, so the registry takes a third engine without a change to the
+pipeline. The trade is that the ranker is fixed and cannot learn from a title
+that a person edits by hand; a later decision would need to add a correction
+step.
