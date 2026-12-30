@@ -65,6 +65,11 @@ clone, an offline run, and a browser check all finish a note. A browser with no
 recorder answers in one plain sentence and disables the record trigger, so the
 page never shows a control that cannot work.
 
+Decision 0006 moves the page flow to a browser vault and a speech worker that
+takes each note in windows. The capture route stays for a direct post, and its
+words come from the local speech engine while its model file sits in the
+ignored `models` folder.
+
 A capture takes the first free name in the recordings folder. A note that lands
 in the same millisecond as its neighbour moves one millisecond on for each
 attempt, so two notes keep two clips, two clip ids, and two record ids. A step
@@ -73,10 +78,11 @@ can say where the recording stays in one plain sentence.
 
 ## The browser checks
 
-`playwright.config.js` starts one preview server per viewport and drives the
-page in three viewports: a desktop browser, a mobile Chrome profile, and a
-mobile Safari profile. Each viewport holds its own port and its own data root
-inside the ignored folder `var/ui-artifacts`, so the three run at the same time
+`playwright.config.js` starts one stack per viewport, the page server and the
+speech worker together, and drives the page in three viewports: a desktop
+browser, a mobile Chrome profile, and a mobile Safari profile. Each viewport
+holds its own ports and its own data root inside the ignored folder
+`var/ui-artifacts`, so the three run at the same time
 and a run never touches the notes that the preview itself reads. The three
 folder names under that artifact folder and the wait for a ready server sit in
 the `ui` block of `src/settings/config.js`, so the browser config reads them

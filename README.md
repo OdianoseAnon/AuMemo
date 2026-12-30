@@ -36,6 +36,8 @@ The issue list holds the detail. The short version follows.
   for the bridge between a shell and the engine, and where the engine lives.
 - `docs/decisions/0005-interface-and-preview.md` records the rules the interface
   follows and the preview loop that shows it on the local machine.
+- `docs/decisions/0006-vault-and-ephemeral-worker.md` records the browser vault,
+  the window plan, and the short lived speech worker.
 - `docs/manual-verification.md` holds the steps that check both chains against
   real files, and the steps that open the preview page and its browser checks.
 - The issue list carries every requirement, including one backlog item that
@@ -49,22 +51,24 @@ The issue list holds the detail. The short version follows.
     npm run demo:offload -- var/sample-note.wav
     npm run demo:food-log
 
-The preview script serves the page on `http://127.0.0.1:4173`, and the browser
-checks drive that page in a desktop and two mobile viewports, each on its own
-port and its own data root so the three run at the same time. The browser
-binaries are installed once with `npx playwright install chromium webkit`. The
-two demo scripts write their files under `var`, which git ignores. The food log
-demo turns the flag on for its own run. The default in
-`src/settings/config.js` keeps the flag off.
+The preview script serves the page on `http://127.0.0.1:4173` and starts the
+speech worker beside it on `http://127.0.0.1:4175`, and the browser checks drive
+that page in a desktop and two mobile viewports, each on its own ports and its
+own data root so the three run at the same time. The browser binaries are
+installed once with `npx playwright install chromium webkit`. The two demo
+scripts write their files under `var`, which git ignores. The food log demo
+turns the flag on for its own run. The default in `src/settings/config.js` keeps
+the flag off.
 
 ## Status
 
 The note chain runs end to end, from an audio file through the transcript, the
 text cleanup, the grammar notes, the title, and the two exported files. The food
 log chain runs end to end behind a flag. The preview page records a note through
-the browser microphone and shows the entries and the timeline from the same
-records, and the browser checks cover it in three viewports. The capture path
-hands the words to the local speech engine while its model file sits in the
-ignored `models` folder, and to the scripted engine otherwise, so a fresh clone
-still finishes a note. The test harness holds 146 tests over twenty-four files
-and needs no network. The native shell comes next.
+the browser microphone, keeps the sound in the browser vault until it is
+deleted, sends the note in windows to the speech worker, and shows the entries
+and the timeline from the same records. The capture route hands the words to the
+local speech engine while its model file sits in the ignored `models` folder,
+and to the scripted engine otherwise, so a fresh clone still finishes a note.
+The browser checks cover it in three viewports. The test harness holds 204 tests
+over thirty-four files and needs no network. The native shell comes next.

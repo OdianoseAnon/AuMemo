@@ -26,15 +26,24 @@ const viewports = [
 const mediaCheckArguments = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 
 // A viewport takes the next port after the one the settings hold, so the ports
-// stay in one place and two viewports never answer on the same address.
+// stay in one place and two viewports never answer on the same address. The
+// worker ports start after the page ports of every viewport, so the page of one
+// viewport never shares an address with the worker of another.
+const workerPortBase = Math.max(defaultSettings.worker.port, ui.port + viewports.length);
 const runs = viewports.map((viewport, index) => {
   const dataRoot = path.join(artifacts, ui.checkDataFolder, viewport.name);
-  const settings = loadSettings({ dataRoot, modelRoot: path.join(dataRoot, 'models'), ui: { port: ui.port + index } });
+  const settings = loadSettings({
+    dataRoot,
+    modelRoot: path.join(dataRoot, 'models'),
+    ui: { port: ui.port + index },
+    worker: { port: workerPortBase + index },
+  });
   return {
     ...viewport,
     dataRoot,
     modelRoot: settings.modelRoot,
     port: settings.ui.port,
+    workerPort: settings.worker.port,
     url: `http://${settings.ui.host}:${settings.ui.port}`,
   };
 });
@@ -42,8 +51,9 @@ const runs = viewports.map((viewport, index) => {
 export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.js',
-  // The checks of one viewport share its data root, so they run in one worker.
-  // The three viewports hold separate roots, so they run side by side.
+  // The checks of one viewport share its data root, so they run in one worker
+  // and one spec file, which keeps two pages from writing one data root at the
+  // same time. The three viewports hold separate roots, so they run side by side.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -63,7 +73,7 @@ export default defineConfig({
     return { name: run.name, use: { ...device, baseURL: run.url, ...media } };
   }),
   webServer: runs.map((run) => ({
-    command: `node scripts/serve-ui.js ${run.dataRoot} ${run.port} ${run.modelRoot}`,
+    command: `node scripts/serve-stack.js ${run.dataRoot} ${run.port} ${run.workerPort} ${run.modelRoot}`,
     url: run.url,
     reuseExistingServer: false,
     timeout: ui.checkServerReadyTimeoutMs,

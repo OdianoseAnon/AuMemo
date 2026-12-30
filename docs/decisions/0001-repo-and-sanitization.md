@@ -32,11 +32,14 @@ below follows the tree as it stands.
           0003-calorie-epic-and-testing.md
           0004-build-architecture.md
           0005-interface-and-preview.md
+          0006-vault-and-ephemeral-worker.md
       scripts/
         build-icon.js
         demo-offload.js
         demo-food-log.js
+        serve-stack.js
         serve-ui.js
+        serve-worker.js
       src/
         audio/
         meals/
@@ -44,8 +47,10 @@ below follows the tree as it stands.
         records/
         settings/
         shared/
+        stack/
         text/
         ui/
+        worker/
       tests/
         e2e/
         fixtures/

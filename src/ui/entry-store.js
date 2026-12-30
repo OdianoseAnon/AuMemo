@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultSettings, resolveDataPath, resolveExportFolder } from '../settings/config.js';
 import { renderStableJson } from '../shared/json-utils.js';
@@ -58,6 +58,28 @@ export function recordFilePath(recordId, kind, settings = defaultSettings) {
   const extension = extensions[kind];
   if (!extension) return null;
   return path.join(resolveExportFolder(settings, 'records'), `${recordId}${extension}`);
+}
+
+// A recording that no record names is a kept clip, and the page lists it so a
+// person sees the sound that a stopped step left in the recordings folder.
+export async function readKeptClips(settings = defaultSettings, records = null) {
+  const folder = resolveDataPath(settings, settings.recordings.folder);
+  let names = [];
+  try {
+    names = await readdir(folder);
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  const known = records ?? await readRecords(settings);
+  const named = new Set(known.map((record) => path.basename(String(record?.audio?.filePath ?? ''))).filter(Boolean));
+  const extension = settings.audio.formats.wav.extension;
+  const clips = [];
+  for (const name of names.filter((entry) => entry.endsWith(extension) && !named.has(entry)).sort()) {
+    const info = await stat(path.join(folder, name)).catch(() => null);
+    if (info) clips.push(Object.freeze({ fileName: name, byteLength: info.size }));
+  }
+  return clips;
 }
 
 export function audioFilePath(record, settings = defaultSettings) {

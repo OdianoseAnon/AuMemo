@@ -338,17 +338,19 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 146 tests over 24 files. The three
+The suite runs with `node --test` and holds 204 tests over 34 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The seventeen files under `tests/unit/` cover settings, ingest, the adapter,
-the local speech engine, filler removal, grammar heuristics, titling, the
-record builder, the record exports, the arithmetic, the meal tokens, the cache,
-the intake totals, the icon build, the capture view, the writing rules, and the
-view models. They run in about a second and name the exact function that broke.
+The twenty five files under `tests/unit/` cover settings, ingest, the adapter,
+the local speech engine, the window plan, the seam dedupe, the content digest,
+the redaction step, the browser vault, the vault view, the worker client,
+filler removal, grammar heuristics, titling, the record builder, the record
+exports, the arithmetic, the meal tokens, the cache, the intake totals, the
+icon build, the capture view, the writing rules, and the view models. They run
+in about two seconds and name the exact function that broke.
 
 - A slip in the arithmetic rules shows up as one thousandth in one item, and
   after a day of items it shows as a wrong total in the log a person reads. The
@@ -380,7 +382,7 @@ view models. They run in about a second and name the exact function that broke.
 
 ### Integration tests
 
-The five files under `tests/integration/` join modules with a fake remote, a
+The seven files under `tests/integration/` join modules with a fake remote, a
 scripted engine, a stand in speech runtime, and a stand in writer, so no network
 call is made, and the tests that touch a data root hold their files in a
 temporary folder that they remove.
@@ -413,6 +415,16 @@ temporary folder that they remove.
   engine while a capture with weights finishes through a stand in speech
   runtime. The preview server test adds two captures on a frozen clock, so the
   entry list and the kept file name stay in step.
+- The worker stack test guards the page relay, the loopback worker, and the
+  windowed note together. It sends one whole note, a long note in windows, and
+  a repeated window, checks the rebuilt sound against the digest of the
+  manifest, a refused manifest that writes nothing, a kept clip on a stopped
+  step, the redaction and seam counts, and a closed worker that answers in one
+  plain sentence while the page stays open.
+- The vault retry test guards the waiting clip: a clip that the worker did not
+  answer for keeps its bytes and its reason, the retry sends the same digest
+  and the same job id, the retry turns the clip into a record, and the clip
+  stays in the vault until a delete arrives.
 
 ### End to end tests
 

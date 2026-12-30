@@ -1,6 +1,6 @@
 # Manual Verification Steps
 
-- Date: 2026-12-27
+- Date: 2026-12-29
 
 The steps below check the two chains against real files. A reader runs them
 after a change that touches the audio path, the text path, the arithmetic, or
@@ -8,17 +8,18 @@ the export.
 
 ## What the repository holds now
 
-The repository holds the modules under `src/` and the two demo scripts under
+The repository holds the modules under `src/` and the demo scripts under
 `scripts/`. There is no native recording screen yet, so the first step captures
 audio with any recorder the device or the emulator already provides and copies
 the file onto the computer. The preview page in part four records a note through
-the browser microphone and takes its words from the local speech engine while
-its model file sits in the ignored `models` folder, and from the scripted engine
-otherwise. The demo script replays a stored transcript for the words, so the
-words in the record come from the demo script and the format, the duration, the
-sample rate, and the channel count come from the audio file itself. A real
-speech engine takes the place of the replay engine through the same three
-members.
+the browser microphone, keeps the sound in the browser vault, and sends the note
+in windows to the speech worker on the loopback address. The capture route takes
+its words from the local speech engine while its model file sits in the ignored
+`models` folder, and from the scripted engine otherwise. The demo script replays
+a stored transcript for the words, so the words in the record come from the demo
+script and the format, the duration, the sample rate, and the channel count come
+from the audio file itself. A real speech engine takes the place of the replay
+engine through the same three members.
 
 ## Part one: a spoken note
 
@@ -176,12 +177,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The seventeen files hold 107 tests and all of them
-   pass in about one second.
-2. Run `npm run test:integration`. The five files hold 35 tests and all of them
-   pass.
+1. Run `npm run test:unit`. The twenty five files hold 155 tests and all of
+   them pass in about two seconds.
+2. Run `npm run test:integration`. The seven files hold 45 tests and all of
+   them pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 146 tests, 146 passing, and 0 failing.
+4. Run `npm test`. One line reports 204 tests, 204 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -192,56 +193,93 @@ outside tool fails the suite before a review sees it.
 The page runs on the local machine in a browser, so a reader sees the layout
 without a device build.
 
-1. Run `npm run preview`. The script prints the address, which reads
-   `http://127.0.0.1:4173` by default.
-2. Open that address in a browser. The page holds three bands: a capture band
-   with one record trigger and a tabular timer, the entries, and the timeline.
+1. Run `npm run preview`. The script starts the page server and the speech
+   worker, waits for the worker health path and the entries route, and prints
+   the page address `http://127.0.0.1:4173` and the worker address
+   `http://127.0.0.1:4175`. Stop it with Control and C, and both services close.
+2. Open the page address in a browser. The page holds three bands: a capture
+   band with one record trigger and a tabular timer, the entries, and the
+   timeline. A fourth band named Notes kept in this browser appears once the
+   browser vault holds a clip.
 3. Press Record a note, speak for a few seconds, and press Stop the note. A
-   timer counts while the recording runs, the clip lands in the recordings
-   folder, and a new entry appears with the topic line, the preface, the cleaned
-   words, and the two download actions.
-4. Press Download Markdown. The browser saves a file whose name starts with
+   timer counts while the recording runs, the note lands in the browser vault
+   first and then travels in windows to the speech worker, and a new entry
+   appears with the topic line, the preface, the cleaned words, and the two
+   download actions. The status line reads the last step in one plain sentence.
+4. Look in the band named Notes kept in this browser. The row reads Saved as a
+   record, names the record that holds the words, and carries one control named
+   Delete the browser copy. Reload the page and the row is still there. Press
+   the control and the row goes while the entry stays.
+5. Press Download Markdown. The browser saves a file whose name starts with
    `record`, and the file holds the same words that the page shows.
-5. Open the closed section named Source and edits. It holds the audio player,
-   the original transcript, the segments, the flagged lines, and the audio
-   facts. The duration in the facts is the length of the recording that was
-   stopped.
-6. Switch the operating system between light and dark, or press the colour
+6. Open the closed section named Source and edits. It holds the audio player,
+   the original transcript, the segments, the flagged lines, the audio facts,
+   and the pipeline notes. The duration in the facts is the length of the
+   recording that was stopped, and the pipeline notes name the engine and the
+   window count of the note.
+7. Switch the operating system between light and dark, or press the colour
    control. The page follows the choice and the text stays readable.
-7. Type a check-in note on the timeline row of the day, press one tag, and press
+8. Type a check-in note on the timeline row of the day, press one tag, and press
    Save check-in. Reload the page. The note and the tag remain, and no streak
    and no score appears anywhere.
-8. Open the page in a browser that holds no recorder. The record trigger reads
+9. Open the page in a browser that holds no recorder. The record trigger reads
    as disabled and the page says in one plain sentence that the browser cannot
    reach a microphone.
 
-The preview reads the same data root as the demo scripts, so an entry made here
-sits beside the records that the demo wrote. The first argument sets another
-data root, for example `node scripts/serve-ui.js var/preview`, and the second
-sets the port, for example `node scripts/serve-ui.js var/preview 4180`. The
-third argument sets the model folder, so a check can point the preview at an
-empty folder.
+### A note that waits for the speech worker
 
-The preview takes its words from the local speech engine while its model file
-sits in the ignored `models` folder, and from the scripted engine otherwise. A
-fresh clone holds no weights, so a recorded note reads the sample transcript and
-every step above stays the same from one machine to the next. To try the local
-engine, install a speech runtime, put its model file under `models` as
-`ggml-base.en.bin`, and record a note. The runtime name lives in
+1. Stop the preview with Control and C, then run `npm run preview:page`. The
+   page server alone listens on the page address and relays to the worker port,
+   where no worker is listening yet.
+2. Press Record a note, speak, and press Stop the note. The page keeps the clip
+   in the vault, says in one sentence that the speech worker did not answer, and
+   lists the note as Waiting for the speech worker with the controls Try this
+   note again and Delete this note. No entry appears.
+3. Reload the page. The waiting row is still listed with the same two controls.
+4. Run `npm run worker` in a second terminal. The worker prints its address and
+   listens on the loopback address alone.
+5. Press Try this note again in the page. The entry appears, the row reads Saved
+   as a record, and the status line says that the worker let go of its copy.
+   Open the folder `var/worker-jobs` and confirm that it holds no job folder.
+6. Stop both terminals with Control and C.
+
+The preview reads the same data root as the demo scripts, so an entry made here
+sits beside the records that the demo wrote. The commands below set another data
+root and other ports:
+
+    node scripts/serve-stack.js var/preview 4180 4182
+    node scripts/serve-ui.js var/preview 4180 4182
+    node scripts/serve-worker.js var/preview 4182
+
+The first command starts the page server and the worker together, the second
+starts the page server alone, and the third starts the worker alone. A fourth
+argument on the stack script, and a fifth on the page script, sets the model
+folder, so a check can point the preview at an empty folder.
+
+The capture route takes its words from the local speech engine while its model
+file sits in the ignored `models` folder, and from the scripted engine
+otherwise. A fresh clone holds no weights, so every step above stays the same
+from one machine to the next. To try the local engine, install a speech
+runtime, put its model file under `models` as `ggml-base.en.bin`, and post a
+recording to the capture route. The runtime name lives in
 `transcription.local.runtime` of `src/settings/config.js` and reads
 `whisper-cli` by default. The engine writes the word list under
-`var/transcripts` and removes the file once the record holds the words.
+`var/transcripts` and removes the file once the record holds the words. The
+speech worker reads each window through the scripted engine for now, so a note
+recorded in the page keeps the sample words until the local engine answers
+inside the worker.
 
 ### The browser checks
 
 1. Install the browser binaries once with `npx playwright install chromium
    webkit`.
-2. Run `npm run test:ui`. The run starts one preview server per viewport, drives
-   the page in a desktop browser, a mobile Chrome profile, and a mobile Safari
-   profile, and reports eighteen passing checks. The two chromium viewports
-   record through a fake capture device, and the mobile Safari profile shows the
-   one plain sentence instead. Each viewport reads its model weights from an
-   empty folder under its own data root, so a check records through the scripted
+2. Run `npm run test:ui`. The run starts one stack per viewport, drives the page
+   in a desktop browser, a mobile Chrome profile, and a mobile Safari profile,
+   and reports twenty four passing checks. The two chromium viewports record
+   through a fake capture device, close the worker with a routed answer to check
+   the waiting clip and the retry, and the mobile Safari profile shows the one
+   plain sentence instead. Each viewport reads its model weights from an empty
+   folder under its own data root, so a check records through the scripted
    engine even on a machine that holds a speech model.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
@@ -252,9 +290,10 @@ engine, install a speech runtime, put its model file under `models` as
 
 The run keeps its traces, its screenshots, its report, and one data root per
 viewport under `var/ui-artifacts`, which git ignores. The three viewports run at
-the same time on the ports after the one in the settings, and a viewport never
-reads a note that another one wrote. A failed check prints the path of its
-trace, and `npx playwright show-trace` opens that file.
+the same time, each on a page port after the one in the settings and a worker
+port that starts after every page port, and a viewport never reads a note that
+another one wrote. A failed check prints the path of its trace, and
+`npx playwright show-trace` opens that file.
 
 ### A device check without the full studio
 

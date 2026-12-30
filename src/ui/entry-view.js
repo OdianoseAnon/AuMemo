@@ -54,11 +54,40 @@ function buildFindingNotes(findings) {
   }));
 }
 
+// The diagnostics of a record travel with its entry in a compact shape, so a
+// reader sees which engine answered, how many parts of a windowed note were
+// joined, and what the fillers, the redaction step, and the seams changed.
+export function buildEntryDiagnostics(record) {
+  const source = record?.diagnostics ?? {};
+  return Object.freeze({
+    engineName: source.engineName ?? record?.transcript?.engineName ?? 'unknown',
+    segmentCount: source.segmentCount ?? 0,
+    fillerRemovedCount: source.fillerRemovedCount ?? 0,
+    redactionAppliedCount: source.redactionAppliedCount ?? 0,
+    seamTrimmedCount: source.seamTrimmedCount ?? 0,
+    seamKeepBothCount: source.seamKeepBothCount ?? 0,
+    windowCount: source.windowCount ?? null,
+  });
+}
+
+export function buildDiagnosticFacts(diagnostics) {
+  return [
+    { label: 'Engine', value: diagnostics.engineName },
+    { label: 'Segments', value: String(diagnostics.segmentCount) },
+    { label: 'Fillers removed', value: String(diagnostics.fillerRemovedCount) },
+    { label: 'Redacted spans', value: String(diagnostics.redactionAppliedCount) },
+    { label: 'Seam trims', value: String(diagnostics.seamTrimmedCount) },
+    { label: 'Seams kept', value: String(diagnostics.seamKeepBothCount) },
+    { label: 'Windows', value: diagnostics.windowCount === null ? 'single clip' : String(diagnostics.windowCount) },
+  ];
+}
+
 export function buildEntryView(record) {
   const text = normaliseWhitespace(record?.transcript?.text ?? '');
   const findings = record?.grammar?.findings ?? [];
   const wordCount = countWords(text);
   const createdAt = String(record?.createdAt ?? '');
+  const diagnostics = buildEntryDiagnostics(record);
   const segments = (record?.transcript?.segments ?? []).map((segment) => ({
     at: formatOffset(segment.startMs),
     confidence: segment.confidence ?? null,
@@ -74,6 +103,7 @@ export function buildEntryView(record) {
     wordsLabel: `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`,
     emptyText: text.length === 0,
     reviewSuggested: Boolean(record?.transcript?.reviewSuggested),
+    diagnostics,
     lines: describeTranscriptLines(text, findings),
     downloads: buildDownloads(record?.id ?? ''),
     details: {
@@ -81,6 +111,7 @@ export function buildEntryView(record) {
       segments,
       facts: buildAudioFacts(record?.audio ?? {}),
       findings: buildFindingNotes(findings),
+      diagnostics: buildDiagnosticFacts(diagnostics),
     },
   });
 }

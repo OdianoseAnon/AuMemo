@@ -83,6 +83,54 @@ export const defaultSettings = deepFreeze({
     filePrefix: 'note',
     maxNameAttempts: 100,
   },
+  vault: {
+    databaseName: 'aumemo-vault',
+    storeName: 'clips',
+    fallbackPrefix: 'aumemo-vault-clip',
+  },
+  windows: {
+    sizeMs: 20000,
+    overlapMs: 2000,
+    tokensPerSecond: 2.5,
+    seamEditRatio: 0.35,
+  },
+  redaction: {
+    placeholder: 'removed',
+    patterns: [
+      {
+        id: 'email',
+        expression: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}',
+        placeholder: 'removed email address',
+      },
+      {
+        id: 'phone',
+        expression: '(?:\\+?\\d{1,3}[ -]?)?(?:\\d[ -]?){9,}\\d',
+        placeholder: 'removed phone number',
+      },
+      {
+        id: 'long-number',
+        expression: '\\b\\d{9,}\\b',
+        placeholder: 'removed long number',
+      },
+    ],
+  },
+  worker: {
+    host: '127.0.0.1',
+    port: 4175,
+    healthPath: '/health',
+    clientPath: '/api/worker/jobs',
+    jobsFolder: 'worker-jobs',
+    receiptFolder: 'worker-receipts',
+    healthTimeoutMs: 10000,
+    pollIntervalMs: 100,
+    windowTimeoutMs: 120000,
+    jobTimeoutMs: 300000,
+  },
+  upload: {
+    maxAttempts: 3,
+    backoffMs: 300,
+    requestTimeoutMs: 30000,
+  },
   export: {
     recordsFolder: 'records',
     foodLogFolder: 'food-logs',

@@ -101,6 +101,13 @@ function keepRecording(error, fileName) {
   return new AppError(error.code, error.message, { ...error.details, keptFileName: fileName });
 }
 
+// The worker pipeline keeps its copy of the sound through the same name guard,
+// so a clip that lands on a taken name moves on to the next millisecond too.
+export async function writeRecordingCopy({ bytes, settings = defaultSettings, now = new Date() } = {}) {
+  const written = await writeRecording({ bytes, settings, now });
+  return Object.freeze({ fileName: written.fileName, filePath: written.filePath });
+}
+
 // The recording is written to disk before any step reads it, so a step that
 // stops keeps the sound of the note in the recordings folder.
 export async function captureEntry({ bytes, settings = defaultSettings, now = new Date(), segments = sampleSegments(), runner } = {}) {

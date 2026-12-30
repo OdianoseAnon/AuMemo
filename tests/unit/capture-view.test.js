@@ -6,9 +6,20 @@ import {
   captureStartFailureSentence,
   captureUnfinishedSentence,
   captureUnavailableSentence,
+  clipDeletedSentence,
+  clipMissingSentence,
   encodeWavBytes,
+  keptClipSentence,
   mixChannels,
+  noteFinishedSentence,
+  noteVaultedSentence,
+  noteWaitingSentence,
   supportsCapture,
+  unfinishedReason,
+  uploadProgressSentence,
+  uploadRetrySentence,
+  vaultVolatileSentence,
+  workerUnreachableSentence,
 } from '../../src/ui/capture-view.js';
 
 // The capture view holds the rules that the page and the preview server share
@@ -86,4 +97,33 @@ test('the sentences that explain a recording speak in plain words', () => {
     assert.equal(/[[\]()_]/u.test(sentence), false);
     assert.equal(sentence.length <= 200, true);
   }
+});
+
+test('the vault and the speech worker speak in plain sentences at every step', () => {
+  const sentences = [
+    noteVaultedSentence(),
+    uploadProgressSentence(2, 3),
+    uploadRetrySentence(1, 3),
+    noteFinishedSentence(),
+    noteWaitingSentence('worker.unreachable'),
+    noteWaitingSentence('transcription.below-threshold', 'note-2026-12-27T09-15-00-000Z.wav'),
+    clipDeletedSentence(),
+    clipMissingSentence(),
+    vaultVolatileSentence(),
+    keptClipSentence('note-2026-12-27T09-15-00-000Z.wav'),
+    workerUnreachableSentence(),
+  ];
+  for (const sentence of sentences) {
+    assert.equal(sentence.endsWith('.'), true, sentence);
+    assert.equal(/[[\]()_]/u.test(sentence), false, sentence);
+    assert.equal(sentence.length <= 200, true, sentence);
+  }
+  assert.match(uploadProgressSentence(2, 3), /part 2 of 3/);
+  assert.match(uploadRetrySentence(1, 3), /Try 1 of 3/);
+  assert.match(noteFinishedSentence(), /let go of its copy/);
+  assert.match(noteWaitingSentence('worker.unreachable'), /did not answer/);
+  assert.match(noteWaitingSentence('worker.unreachable'), /Try this note again/);
+  assert.match(noteWaitingSentence('audio.duration-too-short', 'note.wav'), /recordings folder holds note\.wav/);
+  assert.match(keptClipSentence('note.wav'), /holds no copy to send again/);
+  assert.equal(unfinishedReason('worker.window-mismatch'), 'A part of the note did not arrive whole');
 });
