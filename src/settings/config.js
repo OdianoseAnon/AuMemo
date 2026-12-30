@@ -33,6 +33,7 @@ export const audioFormats = Object.freeze({
 
 export const defaultSettings = deepFreeze({
   dataRoot: 'var',
+  modelRoot: 'models',
   audio: {
     formats: audioFormats,
     allowedFormats: ['wav', 'mp3', 'm4a', 'ogg', 'flac'],
@@ -43,6 +44,19 @@ export const defaultSettings = deepFreeze({
     segmentThreshold: 0.4,
     wordThreshold: 0.55,
     maxLowConfidenceRatio: 0.25,
+    local: {
+      name: 'local-speech',
+      runtime: 'whisper-cli',
+      runtimeArguments: [],
+      modelFileName: 'ggml-base.en.bin',
+      outputFolder: 'transcripts',
+      formats: ['wav'],
+      timeoutMs: 120000,
+    },
+    fallback: {
+      name: 'scripted-preview',
+      formats: ['wav'],
+    },
   },
   fillers: {
     words: ['um', 'uh', 'er', 'ah', 'erm', 'mm', 'hmm'],
@@ -67,6 +81,7 @@ export const defaultSettings = deepFreeze({
   recordings: {
     folder: 'recordings',
     filePrefix: 'note',
+    maxNameAttempts: 100,
   },
   vault: {
     databaseName: 'aumemo-vault',
@@ -188,6 +203,13 @@ export function listSupportedFormats(settings) {
 
 export function resolveDataPath(settings, ...segments) {
   return path.resolve(settings.dataRoot, ...segments);
+}
+
+// Model weights sit in the ignored models folder beside the data root, so a
+// fresh clone holds no weight and the local speech engine stays off until a
+// person puts the model file there.
+export function resolveModelPath(settings, ...segments) {
+  return path.resolve(settings.modelRoot, ...segments);
 }
 
 export function resolveExportFolder(settings, kind) {

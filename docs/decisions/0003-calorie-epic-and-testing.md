@@ -338,17 +338,19 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 129 tests over 23 files. The three
+The suite runs with `node --test` and holds 204 tests over 34 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The sixteen files under `tests/unit/` cover settings, ingest, the adapter,
+The twenty five files under `tests/unit/` cover settings, ingest, the adapter,
+the local speech engine, the window plan, the seam dedupe, the content digest,
+the redaction step, the browser vault, the vault view, the worker client,
 filler removal, grammar heuristics, titling, the record builder, the record
 exports, the arithmetic, the meal tokens, the cache, the intake totals, the
 icon build, the capture view, the writing rules, and the view models. They run
-in about a second and name the exact function that broke.
+in about two seconds and name the exact function that broke.
 
 - A slip in the arithmetic rules shows up as one thousandth in one item, and
   after a day of items it shows as a wrong total in the log a person reads. The
@@ -372,13 +374,18 @@ in about a second and name the exact function that broke.
   or as a sentence that blames the wrong thing. The test encodes a recording
   and reads it back through the ingest header parser, so the wave bytes that the
   page writes and the header that the server reads stay in step.
+- A slip in the local speech engine shows up as a wrong word, a wrong
+  confidence, or a note that waits on a runtime that never answers. The test
+  feeds a word list in the runtime shape, checks the words, the timestamps, and
+  the confidences that come out, and covers the missing model file, the stopped
+  runtime, and the engine choice with a stand in runner and a stand in registry.
 
 ### Integration tests
 
-The five files under `tests/integration/` join modules with a fake remote, a
-scripted engine, and a stand in writer, so no network call is made, and the
-tests that touch a data root hold their files in a temporary folder that they
-remove.
+The seven files under `tests/integration/` join modules with a fake remote, a
+scripted engine, a stand in speech runtime, and a stand in writer, so no network
+call is made, and the tests that touch a data root hold their files in a
+temporary folder that they remove.
 
 - The meal pipeline test guards the flag gate. Without it, a half built epic
   would run in every build while the nutrition table is still short. The same
@@ -399,9 +406,25 @@ remove.
   carries no sound, and a recording too short to keep, and checks that each
   answer carries the status that the page expects.
 - The capture boundary test guards a capture that stops before the note is
-  finished. A transcript below the confidence threshold or a recording shorter
-  than the shortest note keeps the clip in the recordings folder and writes no
-  record, so the sound of a note is never lost.
+  finished and a capture that lands on a taken name. A transcript below the
+  confidence threshold or a recording shorter than the shortest note keeps the
+  clip in the recordings folder and writes no record, so the sound of a note is
+  never lost. Two captures in the same millisecond keep two clips and two
+  records, a folder with every name taken reports the failure and writes
+  nothing, and a capture with no model weights finishes through the scripted
+  engine while a capture with weights finishes through a stand in speech
+  runtime. The preview server test adds two captures on a frozen clock, so the
+  entry list and the kept file name stay in step.
+- The worker stack test guards the page relay, the loopback worker, and the
+  windowed note together. It sends one whole note, a long note in windows, and
+  a repeated window, checks the rebuilt sound against the digest of the
+  manifest, a refused manifest that writes nothing, a kept clip on a stopped
+  step, the redaction and seam counts, and a closed worker that answers in one
+  plain sentence while the page stays open.
+- The vault retry test guards the waiting clip: a clip that the worker did not
+  answer for keeps its bytes and its reason, the retry sends the same digest
+  and the same job id, the retry turns the clip into a record, and the clip
+  stays in the vault until a delete arrives.
 
 ### End to end tests
 
@@ -417,10 +440,13 @@ read them back from disk.
   the link between the modules is checked against a file system rather than
   against a stand in object.
 
-A passing suite of all three layers leaves one step untested by design: the
-speech engine itself. The engine contract keeps that step behind a fixed
-boundary of three members, so a local model replaces the scripted engine without
-a change to any test above the adapter.
+A passing suite of all three layers leaves the speech model itself untested by
+design. The engine contract keeps that step behind a fixed boundary of three
+members, and the capture path picks the local speech engine while its model file
+sits in the ignored `models` folder. The tests drive that engine through a stand
+in runtime that writes the same word list shape, so the argument list, the file
+read, the word confidences, and the fallback are covered while the model weights
+stay out of the tracked tree.
 
 ### Running the suite
 

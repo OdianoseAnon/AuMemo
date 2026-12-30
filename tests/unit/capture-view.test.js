@@ -71,12 +71,26 @@ test('a stopped capture answers with one plain sentence and names the kept recor
   assert.match(captureUnfinishedSentence('something.else', 'note.wav'), /could not be finished/);
 });
 
+test('a stopped local speech engine answers with its own plain sentence', () => {
+  assert.match(captureUnfinishedSentence('transcription.runtime-failed', 'note.wav'), /local speech engine did not answer/);
+  assert.match(captureUnfinishedSentence('transcription.weights-missing'), /model file in the models folder/);
+  assert.match(captureUnfinishedSentence('transcription.runtime-output-invalid'), /words that could not be read/);
+  const taken = captureUnfinishedSentence('capture.name-taken');
+  assert.match(taken, /Every recording name in the same millisecond was taken/);
+  assert.match(taken, /nothing was saved/);
+});
+
 test('the sentences that explain a recording speak in plain words', () => {
   const sentences = [
     captureUnavailableSentence(),
     captureStartFailureSentence(),
     captureSaveFailureSentence(),
     captureUnfinishedSentence('audio.duration-too-short', 'note.wav'),
+    captureUnfinishedSentence('transcription.runtime-failed', 'note.wav'),
+    captureUnfinishedSentence('transcription.runtime-timeout', 'note.wav'),
+    captureUnfinishedSentence('transcription.runtime-output-invalid', 'note.wav'),
+    captureUnfinishedSentence('transcription.no-engine-ready', 'note.wav'),
+    captureUnfinishedSentence('capture.name-taken'),
   ];
   for (const sentence of sentences) {
     assert.equal(sentence.endsWith('.'), true);

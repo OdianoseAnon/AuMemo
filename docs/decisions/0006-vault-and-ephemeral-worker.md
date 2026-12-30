@@ -82,12 +82,15 @@ the worker, and the preview stack follow.
 3. New record fields stay additive under schema version 1: the digest, the
    window count, the window size, the overlap, the redaction counts, and the
    seam counts.
+4. The worker transcribes its windows through the scripted engine for now. The
+   local speech engine answers the capture route, and the change that moves it
+   into the worker keeps the same seam rules and the same record fields.
 
 ## The preview stack
 
 1. `scripts/serve-stack.js` starts the page server and the speech worker
    together. The first argument sets the data root, the second sets the page
-   port, and the third sets the worker port.
+   port, the third sets the worker port, and the fourth sets the model folder.
 2. `src/stack/service-stack.js` waits for the worker health path and the entries
    route before it reports ready, and it closes both services in one step on a
    stop signal or on a failed check.

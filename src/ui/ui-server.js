@@ -9,7 +9,7 @@ import { applyCheckIn, buildDayRows } from './timeline-view.js';
 import { audioFilePath, findRecord, readCheckIns, readKeptClips, readRecords, recordFilePath, writeCheckIns } from './entry-store.js';
 import { buildFavicon } from './icon-build.js';
 import { captureUnfinishedSentence, workerUnreachableSentence } from './capture-view.js';
-import { captureEntry, nameRecording } from './mock-core.js';
+import { captureEntry } from './mock-core.js';
 
 // The preview server serves the page, the modules that the page imports, and
 // the records in the local data root. It holds no text rule and no arithmetic
@@ -117,13 +117,11 @@ async function handleCapture(request, response, { settings, now }) {
   const bytes = await readBinaryBody(request, settings.audio.maxFileSizeBytes);
   if (bytes === null) return sendJson(response, 413, { error: captureUnfinishedSentence('audio.size-too-large') });
   if (bytes.length === 0) return sendJson(response, 400, { error: captureUnfinishedSentence('capture.empty-body') });
-  const stamp = now();
-  const fileName = nameRecording({ now: stamp, settings });
   try {
-    const result = await captureEntry({ bytes, settings, now: stamp });
+    const result = await captureEntry({ bytes, settings, now: now() });
     return sendJson(response, 200, await buildPagePayload(settings, result.record.id));
   } catch (error) {
-    const keptFileName = error?.code === 'capture.write-failed' ? null : fileName;
+    const keptFileName = error?.details?.keptFileName ?? null;
     return sendJson(response, 422, { error: captureUnfinishedSentence(error?.code, keptFileName), keptFileName });
   }
 }
