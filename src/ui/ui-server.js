@@ -4,6 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultSettings } from '../settings/config.js';
+import { readEnginePresence } from '../audio/local-speech-engine.js';
 import { buildEntryViews } from './entry-view.js';
 import { applyCheckIn, buildDayRows } from './timeline-view.js';
 import { audioFilePath, findRecord, readCheckIns, readKeptClips, readRecords, recordFilePath, writeCheckIns } from './entry-store.js';
@@ -95,6 +96,7 @@ async function buildPagePayload(settings, captured = null) {
     captured,
     entries: buildEntryViews(records),
     days: buildDayRows({ records, checkIns, eventTags: settings.ui.eventTags }),
+    engine: readEnginePresence(settings),
     eventTags: [...settings.ui.eventTags],
     readingWidthChars: settings.ui.readingWidthChars,
     elapsedTickMs: settings.ui.elapsedTickMs,

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { loadSettings } from '../../src/settings/config.js';
+import { defaultSettings, loadSettings } from '../../src/settings/config.js';
 import { startUiServer } from '../../src/ui/ui-server.js';
 import { buildWavFile } from '../fixtures/audio-fixtures.js';
 
@@ -11,9 +11,9 @@ function postCapture(baseUrl, bytes = buildWavFile()) {
   return fetch(`${baseUrl}/api/capture`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: bytes });
 }
 
-async function withServer(run, { now } = {}) {
+async function withServer(run, { now, overrides } = {}) {
   const dataRoot = await mkdtemp(path.join(os.tmpdir(), 'aumemo-ui-'));
-  const settings = loadSettings({ dataRoot, modelRoot: path.join(dataRoot, 'models') });
+  const settings = loadSettings({ dataRoot, modelRoot: path.join(dataRoot, 'models'), ...overrides });
   const started = await startUiServer({ settings, port: 0, now });
   try {
     await run({ settings, baseUrl: started.url, dataRoot });
@@ -46,6 +46,26 @@ test('the server refuses a path that leaves the source folder', async () => {
     assert.equal((await fetch(`${baseUrl}/src/../../package.json`)).status, 404);
     assert.equal((await fetch(`${baseUrl}/src/settings/secret.txt`)).status, 404);
   });
+});
+
+test('the entries payload carries the engine presence flags and refreshes them on each request', async () => {
+  const missingRuntime = path.join(os.tmpdir(), 'aumemo-missing-speech-runtime-23');
+  await withServer(async ({ settings, baseUrl }) => {
+    const absent = { name: settings.transcription.local.name, modelWeightsPresent: false, runtimePresent: false };
+    const empty = await (await fetch(`${baseUrl}/api/entries`)).json();
+    assert.deepEqual(empty.engine, absent);
+    await mkdir(settings.modelRoot, { recursive: true });
+    await writeFile(
+      path.join(settings.modelRoot, defaultSettings.transcription.local.modelFileName),
+      'stand in weights',
+    );
+    const weighted = await (await fetch(`${baseUrl}/api/entries`)).json();
+    assert.deepEqual(weighted.engine, {
+      name: settings.transcription.local.name,
+      modelWeightsPresent: true,
+      runtimePresent: false,
+    });
+  }, { overrides: { transcription: { local: { runtime: missingRuntime } } } });
 });
 
 test('the capture step turns a posted recording into an exported record', async () => {

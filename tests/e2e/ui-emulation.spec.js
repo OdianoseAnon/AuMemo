@@ -72,12 +72,48 @@ test('the page opens on the capture view with a record trigger and a tabular ela
   const numeric = await timer.evaluate((node) => getComputedStyle(node).fontVariantNumeric);
   expect(numeric).toContain('tabular-nums');
   await expect(page.locator('#elapsed-timer')).toHaveAttribute('datetime', 'PT0S');
+  await expect(page.locator('#capture-status')).toContainText('Sample transcript in use');
+  await expect(page.locator('#capture-status')).toContainText('models folder');
   if (await browserCanRecord(page)) {
     await expect(trigger).toBeEnabled();
-    await expect(page.locator('#capture-status')).toContainText('Nothing is recorded yet');
   } else {
     await expect(trigger).toBeDisabled();
     await expect(page.locator('#capture-status')).toContainText('This browser cannot reach a microphone');
+  }
+});
+
+test('the capture band names the speech engine before a note starts and explains why', async ({ page }) => {
+  const base = await (await page.request.get('/api/entries')).json();
+  const states = [
+    {
+      presence: { name: 'local-speech', modelWeightsPresent: false, runtimePresent: false },
+      label: 'Sample transcript in use',
+      reason: 'models folder holds no model file',
+    },
+    {
+      presence: { name: 'local-speech', modelWeightsPresent: true, runtimePresent: true },
+      label: 'Local speech engine ready',
+      reason: 'speech runtime is on this machine',
+    },
+    {
+      presence: { name: 'local-speech', modelWeightsPresent: true, runtimePresent: false },
+      label: 'Local speech engine cannot start',
+      reason: 'speech runtime is not on this machine',
+    },
+  ];
+  let current = states[0];
+  await page.route('**/api/entries', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json; charset=utf-8',
+    body: JSON.stringify({ ...base, engine: current.presence }),
+  }));
+  for (const state of states) {
+    current = state;
+    await openPage(page);
+    const status = page.locator('#capture-status');
+    await expect(status).toContainText(state.label);
+    await expect(status).toContainText(state.reason);
+    expect(await status.textContent()).not.toMatch(/transcribed|recognized|recorded words/iu);
   }
 });
 

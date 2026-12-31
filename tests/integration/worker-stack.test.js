@@ -5,10 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultSettings, loadSettings } from '../../src/settings/config.js';
+import { modelWeightsPath } from '../../src/audio/local-speech-engine.js';
 import { startServiceStack } from '../../src/stack/service-stack.js';
 import { startUiServer } from '../../src/ui/ui-server.js';
 import { startWorkerServer, listJobFolders } from '../../src/worker/worker-server.js';
 import { digestBytes } from '../../src/shared/content-digest.js';
+import { buildEngineReadiness } from '../../src/ui/capture-view.js';
 import { buildJobId, planNoteUpload, uploadNote } from '../../src/ui/worker-client.js';
 import { buildWavFile } from '../fixtures/audio-fixtures.js';
 
@@ -44,6 +46,12 @@ async function placeModelWeights(settings) {
 
 function jobsPathFor(stack, settings) {
   return `${stack.uiUrl}${settings.worker.clientPath}`;
+}
+
+async function readEngineAnswers(stack, settings) {
+  const health = await (await fetch(`${stack.workerUrl}${settings.worker.healthPath}`)).json();
+  const payload = await (await fetch(`${stack.uiUrl}/api/entries`)).json();
+  return { health, payload };
 }
 
 async function planNote({ settings, bytes, keepFileName = null }) {
@@ -167,6 +175,42 @@ test('a model folder without the configured weights keeps the scripted worker en
     );
     assert.deepEqual(await listJobFolders(settings), []);
   }, { overrides: { transcription: localRuntime() } });
+});
+
+test('the worker health and the entries payload carry the same ready engine presence', async () => {
+  await withStack(async ({ settings, stack }) => {
+    await placeModelWeights(settings);
+    const { health, payload } = await readEngineAnswers(stack, settings);
+    const expected = { name: settings.transcription.local.name, modelWeightsPresent: true, runtimePresent: true };
+    assert.deepEqual(health.engine, expected);
+    assert.deepEqual(payload.engine, expected);
+    assert.equal(buildEngineReadiness(payload.engine).kind, 'ready');
+    assert.match(buildEngineReadiness(payload.engine).sentence, /^Local speech engine ready/);
+  }, { overrides: { transcription: localRuntime() } });
+});
+
+test('the engine presence flags change with the model file and report a missing runtime', async () => {
+  const missingRuntime = path.join(os.tmpdir(), 'aumemo-missing-speech-runtime-23');
+  await withStack(async ({ settings, stack }) => {
+    const absent = { name: settings.transcription.local.name, modelWeightsPresent: false, runtimePresent: false };
+    const before = await readEngineAnswers(stack, settings);
+    assert.deepEqual(before.health.engine, absent);
+    assert.deepEqual(before.payload.engine, absent);
+    assert.equal(buildEngineReadiness(before.payload.engine).kind, 'sample');
+    assert.match(buildEngineReadiness(before.payload.engine).sentence, /Sample transcript in use/);
+    await placeModelWeights(settings);
+    const after = await readEngineAnswers(stack, settings);
+    const noRuntime = { name: settings.transcription.local.name, modelWeightsPresent: true, runtimePresent: false };
+    assert.deepEqual(after.health.engine, noRuntime);
+    assert.deepEqual(after.payload.engine, noRuntime);
+    assert.equal(buildEngineReadiness(after.payload.engine).kind, 'unavailable');
+    assert.match(buildEngineReadiness(after.payload.engine).sentence, /Local speech engine cannot start/);
+    await rm(modelWeightsPath(settings), { force: true });
+    const removed = await readEngineAnswers(stack, settings);
+    assert.deepEqual(removed.health.engine, absent);
+    assert.deepEqual(removed.payload.engine, absent);
+    assert.equal(buildEngineReadiness(removed.payload.engine).kind, 'sample');
+  }, { overrides: { transcription: { local: { runtime: missingRuntime } } } });
 });
 
 test('a local runtime that stops on a later window keeps the recording and drops the scratch folder', async () => {

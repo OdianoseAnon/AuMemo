@@ -71,6 +71,8 @@ and the timeline from the same records. The capture route and the speech worker
 hand their words to the local speech engine while its model file sits in the
 ignored `models` folder, and to the scripted engine otherwise, so a fresh clone
 still finishes a note. Each entry names the engine that read its words, and a
-sample transcript says so plainly. The browser checks cover it in three
-viewports. The test harness holds 217 tests over thirty-five files and needs no
-network. The native shell comes next.
+sample transcript says so plainly. Before a note starts, the capture band names
+the engine that will answer and why, so the sample is clear before the first
+press. The browser checks cover it in three viewports. The test harness holds
+222 tests over thirty-five files and needs no network. The native shell comes
+next.

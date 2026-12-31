@@ -4,6 +4,7 @@
 // holds no wording of its own beyond a status line.
 
 import {
+  buildEngineReadiness,
   captureSaveFailureSentence,
   captureStartFailureSentence,
   captureUnavailableSentence,
@@ -38,6 +39,7 @@ const state = {
   vault: null,
   client: null,
   keptClips: [],
+  readinessSentence: '',
   firstRender: null,
 };
 const storedThemeKey = 'aumemo-theme';
@@ -142,7 +144,8 @@ function showCaptureUnavailable() {
   const trigger = byId('record-trigger');
   trigger.disabled = true;
   trigger.setAttribute('aria-disabled', 'true');
-  setStatus(captureUnavailableSentence());
+  const unavailable = captureUnavailableSentence();
+  setStatus(state.readinessSentence ? `${state.readinessSentence} ${unavailable}` : unavailable);
 }
 
 function releaseStream() {
@@ -524,11 +527,20 @@ function renderPage(payload) {
   refreshVaultList().catch(() => {});
 }
 
-// The first payload opens the vault and draws the page, and the body carries a
-// ready mark once it lands, so a browser check never counts entries early.
+function showEngineReadiness(presence) {
+  const readiness = buildEngineReadiness(presence);
+  state.readinessSentence = readiness.sentence;
+  setStatus(readiness.sentence);
+}
+
+// The first payload opens the vault and draws the page, welcomes the person
+// with the engine that will answer, and marks the body ready once it lands, so
+// a browser check never counts entries early.
 async function renderFirstPayload() {
   try {
-    renderPage(await requestJson('/api/entries'));
+    const payload = await requestJson('/api/entries');
+    renderPage(payload);
+    showEngineReadiness(payload.engine);
   } catch (error) {
     setStatus(error.message);
   }

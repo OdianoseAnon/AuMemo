@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import path from 'node:path';
 import { defaultSettings, resolveDataPath } from '../settings/config.js';
 import { AppError } from '../shared/app-error.js';
+import { readEnginePresence } from '../audio/local-speech-engine.js';
 import { validateJobManifest, windowFilePathName } from '../audio/window-plan.js';
 import { runWindowPipeline } from './window-pipeline.js';
 
@@ -225,7 +226,12 @@ export function createWorkerHandler({ settings = defaultSettings, segmentsForWin
       const urlPath = url.pathname;
       if (request.method === 'GET' && urlPath === settings.worker.healthPath) {
         const jobs = await listJobFolders(settings);
-        return sendJson(response, 200, { status: 'ready', service: 'transcription-worker', jobs: jobs.length });
+        return sendJson(response, 200, {
+          status: 'ready',
+          service: 'transcription-worker',
+          jobs: jobs.length,
+          engine: readEnginePresence(settings),
+        });
       }
       const parts = urlPath.split('/').filter(Boolean).map(decodeURIComponent);
       if (parts[0] === 'api' && parts[1] === 'worker' && parts[2] === 'jobs') {
