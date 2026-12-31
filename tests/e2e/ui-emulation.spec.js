@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { defaultSettings } from '../../src/settings/config.js';
+import { buildEntryView } from '../../src/ui/entry-view.js';
 import { buildWavFile } from '../fixtures/audio-fixtures.js';
+import { buildSampleRecord } from '../fixtures/sample-record.js';
 
 // These checks drive the preview page the way a person does: one press starts
 // the recorder and the next press stops it, the entry opens with its readable
@@ -32,6 +35,16 @@ async function seedNote(page) {
 async function openPage(page) {
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+}
+
+function engineEntry(engineName, id, title) {
+  const record = buildSampleRecord({ settings: defaultSettings });
+  return buildEntryView({
+    ...record,
+    id,
+    title,
+    diagnostics: { ...record.diagnostics, engineName },
+  });
 }
 
 // The vault checks close the worker with a routed answer, so the page keeps the
@@ -90,8 +103,12 @@ test('the capture view records a note where a microphone can be reached and says
   await expect(trigger).toHaveText('Record a note');
   await expect(trigger).toBeEnabled();
   await expect(page.locator('#capture-status')).toContainText('Saved the note');
+  await expect(page.locator('#capture-status')).toContainText('scripted fallback');
   const entry = page.locator('.entry').first();
   await expect(entry.locator('.entry-title')).toHaveText('Bank call mortgage need');
+  await expect(entry.locator('.entry-engine')).toHaveAttribute('data-engine-kind', 'sample');
+  await expect(entry.locator('.entry-engine-label')).toHaveText('Sample transcript.');
+  await expect(entry.locator('.entry-engine-detail')).toContainText('sample rather than your speech');
   const audio = entry.locator('details.entry-details audio');
   const clipResponse = await page.request.get(await audio.getAttribute('src'));
   expect(clipResponse.status()).toBe(200);
@@ -106,6 +123,7 @@ test('the capture view records a note where a microphone can be reached and says
 test('a saved entry leads with the topic line, the preface, and the cleaned words, and holds its source closed', async ({ page }) => {
   const entry = await seedNote(page);
   await expect(entry.locator('.entry-title')).toHaveText('Bank call mortgage need');
+  await expect(entry.locator('.entry-engine-label')).toHaveText('Sample transcript.');
   await expect(entry.locator('.entry-preface')).toContainText('I need to call the bank about the mortgage tomorrow.');
   const lines = entry.locator('.transcript .line');
   await expect(lines.first()).toContainText('I need to call the bank about the mortgage tomorrow.');
@@ -152,6 +170,29 @@ test('a check-in and its tags stay empty until the person types and presses', as
   await expect(reloaded.getByRole('button', { name: 'Meal' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a saved entry names the local speech engine or the sample transcript plainly', async ({ page }) => {
+  const base = await (await page.request.get('/api/entries')).json();
+  const localEntry = engineEntry('local-speech', 'record-local-readout', 'Local engine note');
+  const sampleEntry = engineEntry('scripted-worker', 'record-sample-readout', 'Sample engine note');
+  await page.route('**/api/entries', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json; charset=utf-8',
+    body: JSON.stringify({ ...base, entries: [localEntry, sampleEntry] }),
+  }));
+  await openPage(page);
+  const local = page.locator('.entry[data-entry-id="record-local-readout"]');
+  await expect(local.locator('.entry-engine')).toBeVisible();
+  await expect(local.locator('.entry-engine')).toHaveAttribute('data-engine-kind', 'local');
+  await expect(local.locator('.entry-engine-label')).toHaveText('Local speech engine.');
+  await expect(local.locator('.entry-engine-detail')).toHaveText('The local speech engine read the words of this note.');
+  const sample = page.locator('.entry[data-entry-id="record-sample-readout"]');
+  await expect(sample.locator('.entry-engine')).toBeVisible();
+  await expect(sample.locator('.entry-engine')).toHaveAttribute('data-engine-kind', 'sample');
+  await expect(sample.locator('.entry-engine-label')).toHaveText('Sample transcript.');
+  await expect(sample.locator('.entry-engine-detail')).toHaveText('The scripted fallback wrote the words of this note, so they are a sample rather than your speech.');
+  expect(await sample.locator('.entry-engine-label').textContent()).not.toMatch(/transcribed|recognized|recorded/iu);
+});
+
 test('the page holds its reading contrast and its width in light and dark', async ({ page }) => {
   await seedNote(page);
   const reports = {};
@@ -177,6 +218,9 @@ test('the page holds its reading contrast and its width in light and dark', asyn
         '.entry-preface',
         '.line',
         '.entry-stamp',
+        '.entry-engine',
+        '.entry-engine-label',
+        '.entry-engine-detail',
         '.band-note',
         '.capture-note',
         '#record-trigger',
@@ -261,6 +305,7 @@ test('a note waits in the vault when the worker is closed and lands after a relo
   await page.locator('.vault-row button[data-clip-action="retry"]').click();
   await expect(page.locator('.entry')).toHaveCount(entriesBefore + 1);
   await expect(page.locator('#capture-status')).toContainText('Saved the note');
+  await expect(page.locator('#capture-status')).toContainText('scripted fallback');
   await expect(page.locator('.vault-status')).toHaveText('Saved as a record');
   await expect(page.locator('.vault-row button[data-clip-action="retry"]')).toHaveCount(0);
   await expect(page.locator('.vault-row button[data-clip-action="delete"]')).toHaveText('Delete the browser copy');

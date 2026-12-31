@@ -33,6 +33,11 @@ the local machine before any device build.
    file. A sentence that a rule flagged carries a quiet rule and the word
    Flagged, so a note written by a rule never blends into the words a person
    spoke.
+6. A saved entry names the engine that read its words in one quiet line under
+   the stamp. The line reads Local speech engine for a local run, and it reads
+   Sample transcript for the scripted fallback, so a sample never passes for
+   real speech recognition. The capture status names the same engine after a
+   note lands.
 
 ## The preview loop
 
@@ -100,8 +105,9 @@ a check records a note and stops it on a machine with no microphone. The mobile
 Safari viewport holds no recorder, and its check reads the one plain sentence
 that the page shows there. The checks cover the capture view, the recorded
 note, the readable parts of a saved entry, the closed source section, the
-download action, the empty check-in, the reading contrast in light and dark,
-and the width of the page in all three viewports.
+download action, the empty check-in, the engine readout for a local note and a
+sample note, the reading contrast in light and dark, and the width of the page
+in all three viewports.
 
 ## Consequences
 
@@ -117,7 +123,8 @@ and the width of the page in all three viewports.
   while its model file sits in the ignored `models` folder, and through the
   scripted engine otherwise. The browser checks read an empty model folder under
   their own data roots, so they keep a fixed sample transcript and depend on no
-  wording beyond that sample.
+  wording beyond that sample. Each saved entry names the engine that answered,
+  and the sample label states that the words are a sample rather than speech.
 - A capture that stops before the note is finished keeps the recording in the
   recordings folder and adds no entry, and the page says why in one sentence.
 - A reader needs the browser binaries once before the browser checks can run.

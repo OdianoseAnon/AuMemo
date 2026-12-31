@@ -291,7 +291,7 @@ async function sendClip(clip) {
       durationMs: planned.plan.durationMs,
       windowCount: planned.windowBytes.length,
     });
-    setStatus(noteFinishedSentence());
+    setStatus(noteFinishedSentence(result?.diagnostics?.engineName));
     renderPage(await requestJson('/api/entries'));
   } catch (error) {
     const code = error?.code ?? 'worker.failed';
@@ -397,11 +397,21 @@ function renderDetails(entry) {
   return details;
 }
 
+function renderEngineStatus(status) {
+  const line = element('p', 'entry-engine');
+  line.dataset.engineKind = status.kind;
+  line.append(element('span', 'entry-engine-label', `${status.label}.`));
+  line.append(document.createTextNode(' '));
+  line.append(element('span', 'entry-engine-detail', status.detail));
+  return line;
+}
+
 function renderEntry(entry) {
   const article = element('article', 'entry');
   article.dataset.entryId = entry.id;
   article.append(element('h2', 'entry-title', entry.title));
   article.append(element('p', 'entry-stamp tabular', `${entry.dateLabel} at ${entry.timeLabel}, ${entry.wordsLabel}`));
+  article.append(renderEngineStatus(entry.engineStatus));
   if (entry.preface) article.append(element('p', 'entry-preface', entry.preface));
   const transcript = element('div', 'transcript');
   if (entry.emptyText) transcript.append(element('p', 'empty-note', 'This note holds no words.'));

@@ -1,4 +1,5 @@
 import { normaliseWhitespace, splitIntoSentences, tokeniseWords } from '../shared/text-utils.js';
+import { buildEngineStatus } from './capture-view.js';
 
 // The view models in this folder turn one stored record into the shape that the
 // page draws. They read plain data and return plain data, so the page never
@@ -88,6 +89,7 @@ export function buildEntryView(record) {
   const wordCount = countWords(text);
   const createdAt = String(record?.createdAt ?? '');
   const diagnostics = buildEntryDiagnostics(record);
+  const engineStatus = buildEngineStatus(diagnostics.engineName);
   const segments = (record?.transcript?.segments ?? []).map((segment) => ({
     at: formatOffset(segment.startMs),
     confidence: segment.confidence ?? null,
@@ -103,6 +105,7 @@ export function buildEntryView(record) {
     wordsLabel: `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`,
     emptyText: text.length === 0,
     reviewSuggested: Boolean(record?.transcript?.reviewSuggested),
+    engineStatus,
     diagnostics,
     lines: describeTranscriptLines(text, findings),
     downloads: buildDownloads(record?.id ?? ''),

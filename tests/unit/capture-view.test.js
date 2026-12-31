@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWavHeader } from '../../src/audio/audio-ingest.js';
 import {
+  buildEngineStatus,
   captureSaveFailureSentence,
   captureStartFailureSentence,
   captureUnfinishedSentence,
@@ -99,12 +100,36 @@ test('the sentences that explain a recording speak in plain words', () => {
   }
 });
 
+test('the engine readout names the local engine, the scripted fallback, or an unknown engine plainly', () => {
+  const local = buildEngineStatus('local-speech');
+  assert.equal(local.kind, 'local');
+  assert.equal(local.label, 'Local speech engine');
+  assert.equal(local.detail, 'The local speech engine read the words of this note.');
+  const sample = buildEngineStatus('scripted-worker');
+  assert.equal(sample.kind, 'sample');
+  assert.equal(sample.label, 'Sample transcript');
+  assert.match(sample.detail, /scripted fallback wrote the words/);
+  assert.match(sample.detail, /sample rather than your speech/);
+  assert.equal(buildEngineStatus('scripted-preview').kind, 'sample');
+  assert.equal(buildEngineStatus('scripted').kind, 'sample');
+  const unknown = buildEngineStatus(undefined);
+  assert.equal(unknown.kind, 'unknown');
+  assert.equal(unknown.label, 'Engine not stated');
+  for (const status of [local, sample, unknown]) {
+    assert.equal(/transcribed|recognized|recorded words/iu.test(status.label), false, status.label);
+    assert.equal(status.detail.endsWith('.'), true, status.detail);
+    assert.equal(/[[\]()_]/u.test(status.detail), false, status.detail);
+  }
+});
+
 test('the vault and the speech worker speak in plain sentences at every step', () => {
   const sentences = [
     noteVaultedSentence(),
     uploadProgressSentence(2, 3),
     uploadRetrySentence(1, 3),
     noteFinishedSentence(),
+    noteFinishedSentence('local-speech'),
+    noteFinishedSentence('scripted-worker'),
     noteWaitingSentence('worker.unreachable'),
     noteWaitingSentence('transcription.below-threshold', 'note-2026-12-27T09-15-00-000Z.wav'),
     clipDeletedSentence(),
@@ -121,6 +146,9 @@ test('the vault and the speech worker speak in plain sentences at every step', (
   assert.match(uploadProgressSentence(2, 3), /part 2 of 3/);
   assert.match(uploadRetrySentence(1, 3), /Try 1 of 3/);
   assert.match(noteFinishedSentence(), /let go of its copy/);
+  assert.match(noteFinishedSentence('local-speech'), /local speech engine read the words/);
+  assert.match(noteFinishedSentence('scripted-worker'), /scripted fallback wrote the words/);
+  assert.match(noteFinishedSentence('scripted-worker'), /sample rather than your speech/);
   assert.match(noteWaitingSentence('worker.unreachable'), /did not answer/);
   assert.match(noteWaitingSentence('worker.unreachable'), /Try this note again/);
   assert.match(noteWaitingSentence('audio.duration-too-short', 'note.wav'), /recordings folder holds note\.wav/);

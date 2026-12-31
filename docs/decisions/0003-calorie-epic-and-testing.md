@@ -338,7 +338,7 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 215 tests over 35 files. The three
+The suite runs with `node --test` and holds 217 tests over 35 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
@@ -374,7 +374,10 @@ broke.
 - A slip in the capture view shows up as a clip that the ingest step cannot read
   or as a sentence that blames the wrong thing. The test encodes a recording
   and reads it back through the ingest header parser, so the wave bytes that the
-  page writes and the header that the server reads stay in step.
+  page writes and the header that the server reads stay in step. The same file
+  reads the engine labels and the finished sentence for the local engine, the
+  scripted fallback, and an unknown engine, so a sample transcript never reads
+  as real speech.
 - A slip in the local speech engine shows up as a wrong word, a wrong
   confidence, or a note that waits on a runtime that never answers. The test
   feeds a word list in the runtime shape, checks the words, the timestamps, and

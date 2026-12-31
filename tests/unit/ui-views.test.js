@@ -37,6 +37,24 @@ test('an entry view keeps the topic line, the preface, and the cleaned lines in 
   assert.equal(view.emptyText, false);
 });
 
+test('an entry view names the engine that read its words in plain terms', () => {
+  const local = buildEntryView(buildRecord({ diagnostics: { engineName: 'local-speech' } }));
+  assert.deepEqual(local.engineStatus, {
+    kind: 'local',
+    label: 'Local speech engine',
+    detail: 'The local speech engine read the words of this note.',
+  });
+  const sample = buildEntryView(buildRecord({ diagnostics: { engineName: 'scripted-worker' } }));
+  assert.equal(sample.engineStatus.kind, 'sample');
+  assert.equal(sample.engineStatus.label, 'Sample transcript');
+  assert.match(sample.engineStatus.detail, /sample rather than your speech/);
+  const fallback = buildEntryView(buildRecord({ transcript: { ...buildRecord().transcript, engineName: 'scripted-preview' } }));
+  assert.equal(fallback.engineStatus.kind, 'sample');
+  const unknown = buildEntryView({});
+  assert.equal(unknown.engineStatus.kind, 'unknown');
+  assert.equal(unknown.engineStatus.label, 'Engine not stated');
+});
+
 test('a warning finding marks its own sentence and an info finding stays in the drawer', () => {
   const view = buildEntryView(buildRecord());
   assert.equal(view.lines[0].flagged, true);

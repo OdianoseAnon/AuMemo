@@ -70,6 +70,7 @@ deleted, sends the note in windows to the speech worker, and shows the entries
 and the timeline from the same records. The capture route and the speech worker
 hand their words to the local speech engine while its model file sits in the
 ignored `models` folder, and to the scripted engine otherwise, so a fresh clone
-still finishes a note. The browser checks cover it in three viewports. The test
-harness holds 215 tests over thirty-five files and needs no network. The native
-shell comes next.
+still finishes a note. Each entry names the engine that read its words, and a
+sample transcript says so plainly. The browser checks cover it in three
+viewports. The test harness holds 217 tests over thirty-five files and needs no
+network. The native shell comes next.

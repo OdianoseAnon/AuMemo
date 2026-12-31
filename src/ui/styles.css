@@ -228,6 +228,19 @@ body[data-recording="true"] .amplitude span {
   letter-spacing: 0.04em;
 }
 
+.entry-engine {
+  margin: 0 0 0.75rem;
+  max-width: var(--reading-width);
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.entry-engine-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .entry-preface {
   margin: 0 0 1rem;
   max-width: var(--reading-width);
