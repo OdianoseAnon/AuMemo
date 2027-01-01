@@ -313,14 +313,18 @@ lifetime, and the flag block.
 
 ### `src/audio/local-speech-engine.js`
 
-- `modelWeightsPath` and `hasModelWeights` point at the model file under the
-  configured model folder and tell whether it is there. Callers: the preview
-  capture step and the engine test.
+- `modelWeightsPath`, `hasModelWeights`, `resolveSpeechRuntimePath`, and
+  `hasSpeechRuntime` read the configured model file and the runtime on the path.
+  The runtime lookup returns the resolved path or null, and the boolean check
+  reports whether that path exists. Callers: the preview capture step, the
+  worker health check, the runtime check, and the engine test.
 - `runRuntimeProcess` starts the speech runtime with the configured arguments
-  and waits for it. It fails with `transcription.runtime-failed` when the
-  runtime cannot start or stops with a failing code, and with
-  `transcription.runtime-timeout` when the time limit passes. Callers:
-  `createLocalSpeechEngine` as its default runner and the engine test.
+  and waits for it. It can capture standard output and standard error as one
+  trimmed string for a version check. It fails with
+  `transcription.runtime-failed` when the runtime cannot start or stops with a
+  failing code, and with `transcription.runtime-timeout` when the time limit
+  passes. Callers: `createLocalSpeechEngine` as its default runner, the runtime
+  check, and the engine test.
 - `tokensToWords` groups runtime tokens into words, opens a new word at each
   token that starts with a space, drops special tokens such as a time mark, and
   averages the token chance for each word. Callers: `segmentsFromRuntime` and

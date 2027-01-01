@@ -92,6 +92,21 @@ attempt, so two notes keep two clips, two clip ids, and two record ids. A step
 that stops after the write names the kept file on its failure, so the server
 can say where the recording stays in one plain sentence.
 
+## The local speech check
+
+`npm run verify:speech` runs `scripts/verify-local-speech.js` and checks the
+local speech setup before a person records a note. The check reports the
+runtime command, the resolved runtime path, the version line when the runtime
+prints one, the model file path, and the shape of the word list that one short
+probe clip returns through `parseRuntimeJson`. The report reads the same engine
+presence and readiness sentence that the worker health path and the capture
+band read, so the page and the terminal check agree before the first press.
+The check asks the runtime for the full word list with `--output-json-full` and
+keeps the terminal quiet with `--no-prints`. It prints one JSON block and exits
+with a failing code when the runtime, the model file, the word list, or the
+time limit stops it. The probe and the word list live under the ignored data
+root and leave no file behind.
+
 ## The browser checks
 
 `playwright.config.js` starts one stack per viewport, the page server and the
@@ -140,5 +155,7 @@ of the page in all three viewports.
   recordings folder and adds no entry, and the page says why in one sentence.
 - The capture band states which engine will answer before a note starts, so a
   sample transcript is clear before the first press.
+- The local speech check reports the same readiness at the terminal that the
+  capture band shows before a note starts.
 - A reader needs the browser binaries once before the browser checks can run.
   The node suite does not need them.

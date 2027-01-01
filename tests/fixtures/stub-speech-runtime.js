@@ -15,6 +15,11 @@ const fileIndex = args.indexOf('--file');
 const outputPrefix = outputIndex >= 0 ? args[outputIndex + 1] : undefined;
 const clipPath = fileIndex >= 0 ? String(args[fileIndex + 1] ?? '') : '';
 
+if (args.includes('--version')) {
+  process.stdout.write('whisper-cli stand in 1.0.0\n');
+  process.exit(0);
+}
+
 if (modelIndex < 0 || outputPrefix === undefined) {
   process.stderr.write('The stand in runtime needs a model file and an output file.\n');
   process.exit(2);
@@ -22,6 +27,16 @@ if (modelIndex < 0 || outputPrefix === undefined) {
 
 if (args.includes('--stub-fail-on-second-window') && clipPath.endsWith('window-1.wav')) {
   process.exit(3);
+}
+
+if (args.includes('--stub-malformed-json')) {
+  writeFileSync(`${outputPrefix}.json`, 'not json');
+  process.exit(0);
+}
+
+if (args.includes('--stub-invalid-word-list')) {
+  writeFileSync(`${outputPrefix}.json`, JSON.stringify({ note: 'no transcription key' }));
+  process.exit(0);
 }
 
 const document = args.includes('--stub-unclear-words') ? buildUnclearTranscript() : buildRuntimeTranscript();

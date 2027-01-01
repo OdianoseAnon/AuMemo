@@ -48,6 +48,7 @@ export const defaultSettings = deepFreeze({
       name: 'local-speech',
       runtime: 'whisper-cli',
       runtimeArguments: [],
+      versionArguments: ['--version'],
       modelFileName: 'ggml-base.en.bin',
       outputFolder: 'transcripts',
       formats: ['wav'],

@@ -12,6 +12,7 @@ import {
   modelWeightsPath,
   parseRuntimeJson,
   readEnginePresence,
+  resolveSpeechRuntimePath,
   segmentsFromRuntime,
   tokensToWords,
 } from '../../src/audio/local-speech-engine.js';
@@ -107,8 +108,12 @@ test('the speech runtime check finds a runtime on the path and reports both engi
     await writeFile(path.join(runtimeFolder, runtimeName), 'stand in runtime');
     const environment = { PATH: runtimeFolder, PATHEXT: '.EXE;.CMD;.BAT;.COM' };
     assert.equal(hasSpeechRuntime(settings, { environment }), true);
-    assert.equal(hasSpeechRuntime(settings, { environment: { PATH: path.join(settings.dataRoot, 'empty-bin') } }), false);
     const runtimePath = path.join(runtimeFolder, runtimeName);
+    const resolvedRuntime = path.join(runtimeFolder, process.platform === 'win32' ? 'whisper-cli.EXE' : 'whisper-cli');
+    assert.equal(resolveSpeechRuntimePath(settings, { environment }), resolvedRuntime);
+    const emptyEnvironment = { PATH: path.join(settings.dataRoot, 'empty-bin') };
+    assert.equal(hasSpeechRuntime(settings, { environment: emptyEnvironment }), false);
+    assert.equal(resolveSpeechRuntimePath(settings, { environment: emptyEnvironment }), null);
     const withRuntime = {
       ...settings,
       transcription: {

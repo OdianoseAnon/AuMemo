@@ -1,6 +1,6 @@
 # Manual Verification Steps
 
-- Date: 2026-12-29
+- Date: 2027-01-01
 
 The steps below check the two chains against real files. A reader runs them
 after a change that touches the audio path, the text path, the arithmetic, or
@@ -178,12 +178,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The twenty six files hold 165 tests and all of
+1. Run `npm run test:unit`. The twenty seven files hold 171 tests and all of
    them pass in about two seconds.
-2. Run `npm run test:integration`. The seven files hold 53 tests and all of
+2. Run `npm run test:integration`. The eight files hold 58 tests and all of
    them pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 222 tests, 222 passing, and 0 failing.
+4. Run `npm test`. One line reports 233 tests, 233 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -285,6 +285,33 @@ in place, so a note recorded in the page then carries the local words. A
 runtime that fails or reads below the confidence threshold on any window stops
 the note, the worker removes its job folder before it answers, and the
 recording stays in the recordings folder beside the plain error.
+
+### The local speech check
+
+1. Install the local speech runtime on the path and place its model file under
+   `models` as `ggml-base.en.bin`. Run `npm run verify:speech`. The script
+   prints one JSON block with `ok` set to true, the engine readiness, the
+   runtime command and resolved path, the version line, the model path, and the
+   word list shape. The shape names the container, the segment count, and the
+   word count.
+2. Pass a recorded clip as the first argument, for example
+   `node scripts/verify-local-speech.js var/sample-note.wav`. The second
+   argument sets the data root and the third sets the model folder, so a check
+   can run against a temporary root without touching a person's notes. A
+   runtime that prints no version line reports `version` as null and the check
+   still passes when the word list is valid.
+3. Move the model file out of the model folder and run the command again. The
+   block reads `ok` false, the code `transcription.weights-missing`, and the
+   command exits with code one. Put the model file back.
+4. Point `transcription.local.runtime` at a missing command, or hide the
+   runtime from the path, and run the command again. The block reads `ok`
+   false with the code `transcription.runtime-failed` and exits with code one.
+   Restore the runtime name after the check.
+5. Run `npm run test:unit` and `npm run test:integration`. The focused tests
+   cover a runtime that writes malformed output, a runtime that runs past its
+   time limit, and a probe that leaves no file behind under the data root.
+   The script prints one JSON block on every run and uses the same readiness
+   sentence that the capture band reads before a note starts.
 
 ### The browser checks
 
