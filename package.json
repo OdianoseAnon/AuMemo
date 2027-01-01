@@ -18,6 +18,7 @@
     "preview": "node scripts/serve-stack.js",
     "preview:page": "node scripts/serve-ui.js",
     "worker": "node scripts/serve-worker.js",
+    "verify:speech": "node scripts/verify-local-speech.js",
     "build:icon": "node scripts/build-icon.js",
     "demo:offload": "node scripts/demo-offload.js",
     "demo:food-log": "node scripts/demo-food-log.js"

@@ -95,6 +95,20 @@ the worker, and the preview stack follow.
    in its diagnostics, and the page turns it into a quiet line on the entry and
    a plain sentence after the note lands. The seam rules and the record fields
    stay the same.
+5. `scripts/verify-local-speech.js` checks the local speech setup before a
+   person records a note. The check reads the runtime path through the same
+   lookup as the engine and reports the resolved path and the version line when
+   the runtime prints one, the model file path, and the shape of the word list
+   that a short probe clip returns through `parseRuntimeJson`. A missing
+   runtime, a missing model file, a timeout, or a malformed word list stops the
+   check with a named code that the worker also answers. The probe clip and its
+   word list live under the ignored data root and leave no file behind, so no
+   model weights and no audio belong in the tracked tree. The command
+   `npm run verify:speech` runs the check, and a clip path may follow the
+   command to probe a recorded note instead of the silent probe clip. A second
+   argument sets the data root and a third sets the model folder. The check
+   asks the runtime for the full word list and keeps the terminal quiet, so
+   the report is the only output.
 
 ## The preview stack
 

@@ -47,6 +47,7 @@ The issue list holds the detail. The short version follows.
 
     npm test
     npm run preview
+    npm run verify:speech
     npm run test:ui
     npm run demo:offload -- var/sample-note.wav
     npm run demo:food-log
@@ -72,7 +73,8 @@ hand their words to the local speech engine while its model file sits in the
 ignored `models` folder, and to the scripted engine otherwise, so a fresh clone
 still finishes a note. Each entry names the engine that read its words, and a
 sample transcript says so plainly. Before a note starts, the capture band names
-the engine that will answer and why, so the sample is clear before the first
-press. The browser checks cover it in three viewports. The test harness holds
-222 tests over thirty-five files and needs no network. The native shell comes
-next.
+the engine that will answer and why, and `npm run verify:speech` checks the
+runtime, the model file, and the word list shape from the terminal, so the
+sample is clear before the first press. The browser checks cover it in three
+viewports. The test harness holds 233 tests over thirty-seven files and needs
+no network. The native shell comes next.

@@ -37,7 +37,7 @@ function runtimeFileNames(command, { environment, platform }) {
 // The local speech engine also needs its runtime on the path. The check reads
 // the configured command and the environment each time, so a page load sees a
 // runtime that was just installed or removed and no second setting names it.
-export function hasSpeechRuntime(settings = defaultSettings, {
+export function resolveSpeechRuntimePath(settings = defaultSettings, {
   environment = process.env,
   platform = process.platform,
   exists = existsSync,
@@ -45,7 +45,7 @@ export function hasSpeechRuntime(settings = defaultSettings, {
   const command = typeof settings?.transcription?.local?.runtime === 'string'
     ? settings.transcription.local.runtime.trim()
     : '';
-  if (command.length === 0) return false;
+  if (command.length === 0) return null;
   const explicit = command.includes('/') || command.includes('\\') || path.isAbsolute(command);
   const separator = platform === 'win32' ? ';' : ':';
   const pathValue = environment.PATH ?? environment.Path ?? '';
@@ -54,10 +54,14 @@ export function hasSpeechRuntime(settings = defaultSettings, {
   for (const folder of folders) {
     for (const name of names) {
       const candidate = folder ? path.join(folder, name) : name;
-      if (exists(candidate)) return true;
+      if (exists(candidate)) return candidate;
     }
   }
-  return false;
+  return null;
+}
+
+export function hasSpeechRuntime(settings = defaultSettings, options = {}) {
+  return resolveSpeechRuntimePath(settings, options) !== null;
 }
 
 // Both the worker health answer and the page payload carry this one value, so
@@ -73,17 +77,29 @@ export function readEnginePresence(settings = defaultSettings) {
 // Run the speech runtime once and wait for it to stop. A runtime that cannot
 // start, stops with a failing code, or runs past its time limit fails with a
 // named error, so the capture path can answer with one plain sentence.
-export function runRuntimeProcess({ command, arguments: args = [], timeoutMs }) {
+export function runRuntimeProcess({ command, arguments: args = [], timeoutMs, captureOutput = false }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { windowsHide: true, stdio: 'ignore' });
+    const child = spawn(command, args, {
+      windowsHide: true,
+      stdio: captureOutput ? ['ignore', 'pipe', 'pipe'] : 'ignore',
+    });
+    let output = '';
     let timer = null;
     let settled = false;
+    const appendOutput = (chunk) => {
+      if (output.length >= 4096) return;
+      output += String(chunk).slice(0, 4096 - output.length);
+    };
+    if (captureOutput) {
+      child.stdout?.on('data', appendOutput);
+      child.stderr?.on('data', appendOutput);
+    }
     const finish = (error) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
       if (error) reject(error);
-      else resolve(true);
+      else resolve(captureOutput ? output.trim() : true);
     };
     timer = setTimeout(() => {
       child.kill();

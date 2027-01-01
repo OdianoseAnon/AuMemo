@@ -338,13 +338,13 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 222 tests over 35 files. The three
+The suite runs with `node --test` and holds 233 tests over 37 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
 ### Unit tests
 
-The twenty six files under `tests/unit/` cover settings, ingest, the adapter,
+The twenty seven files under `tests/unit/` cover settings, ingest, the adapter,
 the local speech engine, the window plan, the seam dedupe, the content digest,
 the redaction step, the browser vault, the vault view, the worker client, the
 worker pipeline, filler removal, grammar heuristics, titling, the record
@@ -388,7 +388,7 @@ broke.
 
 ### Integration tests
 
-The seven files under `tests/integration/` join modules with a fake remote, a
+The eight files under `tests/integration/` join modules with a fake remote, a
 scripted engine, a stand in speech runtime, and a stand in writer, so no network
 call is made, and the tests that touch a data root hold their files in a
 temporary folder that they remove.

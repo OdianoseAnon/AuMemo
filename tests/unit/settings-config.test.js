@@ -28,6 +28,7 @@ test('the default settings are frozen and hold every section', () => {
   assert.equal(defaultSettings.export.foodLogFolder, 'food-logs');
   assert.equal(defaultSettings.modelRoot, 'models');
   assert.equal(defaultSettings.transcription.local.name, 'local-speech');
+  assert.deepEqual(defaultSettings.transcription.local.versionArguments, ['--version']);
   assert.equal(defaultSettings.transcription.local.modelFileName, 'ggml-base.en.bin');
   assert.equal(defaultSettings.transcription.fallback.name, 'scripted-preview');
   assert.equal(defaultSettings.recordings.maxNameAttempts, 100);
