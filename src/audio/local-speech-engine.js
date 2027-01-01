@@ -25,6 +25,51 @@ export function hasModelWeights(settings = defaultSettings) {
   return existsSync(modelWeightsPath(settings));
 }
 
+function runtimeFileNames(command, { environment, platform }) {
+  if (platform !== 'win32' || path.extname(command) !== '') return [command];
+  const extensions = String(environment.PATHEXT ?? '.EXE;.CMD;.BAT;.COM')
+    .split(';')
+    .filter(Boolean)
+    .map((extension) => (extension.startsWith('.') ? extension : `.${extension}`));
+  return [command, ...extensions.map((extension) => `${command}${extension}`)];
+}
+
+// The local speech engine also needs its runtime on the path. The check reads
+// the configured command and the environment each time, so a page load sees a
+// runtime that was just installed or removed and no second setting names it.
+export function hasSpeechRuntime(settings = defaultSettings, {
+  environment = process.env,
+  platform = process.platform,
+  exists = existsSync,
+} = {}) {
+  const command = typeof settings?.transcription?.local?.runtime === 'string'
+    ? settings.transcription.local.runtime.trim()
+    : '';
+  if (command.length === 0) return false;
+  const explicit = command.includes('/') || command.includes('\\') || path.isAbsolute(command);
+  const separator = platform === 'win32' ? ';' : ':';
+  const pathValue = environment.PATH ?? environment.Path ?? '';
+  const folders = explicit ? [''] : String(pathValue).split(separator).filter(Boolean);
+  const names = runtimeFileNames(command, { environment, platform });
+  for (const folder of folders) {
+    for (const name of names) {
+      const candidate = folder ? path.join(folder, name) : name;
+      if (exists(candidate)) return true;
+    }
+  }
+  return false;
+}
+
+// Both the worker health answer and the page payload carry this one value, so
+// the page names the same state that the worker reports.
+export function readEnginePresence(settings = defaultSettings) {
+  return Object.freeze({
+    name: settings.transcription.local.name,
+    modelWeightsPresent: hasModelWeights(settings),
+    runtimePresent: hasSpeechRuntime(settings),
+  });
+}
+
 // Run the speech runtime once and wait for it to stop. A runtime that cannot
 // start, stops with a failing code, or runs past its time limit fails with a
 // named error, so the capture path can answer with one plain sentence.

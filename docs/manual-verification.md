@@ -178,12 +178,12 @@ Revert the line after the check.
 
 ## Part three: the test run
 
-1. Run `npm run test:unit`. The twenty six files hold 163 tests and all of
+1. Run `npm run test:unit`. The twenty six files hold 165 tests and all of
    them pass in about two seconds.
-2. Run `npm run test:integration`. The seven files hold 50 tests and all of
+2. Run `npm run test:integration`. The seven files hold 53 tests and all of
    them pass.
 3. Run `npm run test:e2e`. The two files hold 4 tests and all of them pass.
-4. Run `npm test`. One line reports 217 tests, 217 passing, and 0 failing.
+4. Run `npm test`. One line reports 222 tests, 222 passing, and 0 failing.
 
 The unit run also scans every tracked page against the writing rules in
 decision 0001, so a long line, a stray bracket, a word of praise, or a named
@@ -200,34 +200,41 @@ without a device build.
    `http://127.0.0.1:4175`. Stop it with Control and C, and both services close.
 2. Open the page address in a browser. The page holds three bands: a capture
    band with one record trigger and a tabular timer, the entries, and the
-   timeline. A fourth band named Notes kept in this browser appears once the
-   browser vault holds a clip.
-3. Press Record a note, speak for a few seconds, and press Stop the note. A
+   timeline. The capture status names the speech engine that will answer before
+   a note starts. In a fresh clone it reads Sample transcript in use, because
+   the models folder holds no model file. A fourth band named Notes kept in
+   this browser appears once the browser vault holds a clip.
+3. Place the model file under `models` as `ggml-base.en.bin`, reload the page,
+   and read the capture status again. With the speech runtime on the path the
+   status reads Local speech engine ready. With the model file present but the
+   runtime missing it reads Local speech engine cannot start. Remove the model
+   file and reload the page and the status returns to Sample transcript in use.
+4. Press Record a note, speak for a few seconds, and press Stop the note. A
    timer counts while the recording runs, the note lands in the browser vault
    first and then travels in windows to the speech worker, and a new entry
    appears with the topic line, the preface, the cleaned words, and the two
    download actions. The status line names the engine that read the words in
    one plain sentence, so a sample transcript never reads as real speech.
-4. Look in the band named Notes kept in this browser. The row reads Saved as a
+5. Look in the band named Notes kept in this browser. The row reads Saved as a
    record, names the record that holds the words, and carries one control named
    Delete the browser copy. Reload the page and the row is still there. Press
    the control and the row goes while the entry stays.
-5. Press Download Markdown. The browser saves a file whose name starts with
+6. Press Download Markdown. The browser saves a file whose name starts with
    `record`, and the file holds the same words that the page shows.
-6. Open the closed section named Source and edits. It holds the audio player,
+7. Open the closed section named Source and edits. It holds the audio player,
    the original transcript, the segments, the flagged lines, the audio facts,
    and the pipeline notes. The duration in the facts is the length of the
    recording that was stopped, and the pipeline notes name the engine and the
    window count of the note. The entry also shows a quiet engine line under the
    stamp, which reads Local speech engine or Sample transcript.
-7. Switch the operating system between light and dark, or press the colour
+8. Switch the operating system between light and dark, or press the colour
    control. The page follows the choice and the text stays readable.
-8. Type a check-in note on the timeline row of the day, press one tag, and press
+9. Type a check-in note on the timeline row of the day, press one tag, and press
    Save check-in. Reload the page. The note and the tag remain, and no streak
    and no score appears anywhere.
-9. Open the page in a browser that holds no recorder. The record trigger reads
-   as disabled and the page says in one plain sentence that the browser cannot
-   reach a microphone.
+10. Open the page in a browser that holds no recorder. The record trigger reads
+    as disabled, the capture status keeps the engine sentence, and the status
+    also says in one plain sentence that the browser cannot reach a microphone.
 
 ### A note that waits for the speech worker
 
@@ -262,8 +269,11 @@ folder, so a check can point the preview at an empty folder.
 The capture route and the speech worker take their words from the local speech
 engine while its model file sits in the ignored `models` folder, and from the
 scripted engine otherwise. Every saved entry names that engine in plain words
-under its stamp, and the status line names the engine after a note lands. A
-fresh clone holds no weights, so every step above stays the same from one
+under its stamp, and the status line names the engine after a note lands. The
+capture status also names the engine before a note starts. The worker health
+path and the page payload carry the same engine name, model presence flag, and
+runtime presence flag, and both read them from the machine on each request.
+A fresh clone holds no weights, so every step above stays the same from one
 machine to the next. To try the local engine, install a
 speech runtime, put its model file under `models` as `ggml-base.en.bin`, and
 record a note in the page or post a recording to the capture route. The runtime
@@ -282,13 +292,15 @@ recording stays in the recordings folder beside the plain error.
    webkit`.
 2. Run `npm run test:ui`. The run starts one stack per viewport, drives the page
    in a desktop browser, a mobile Chrome profile, and a mobile Safari profile,
-   and reports twenty seven passing checks. The two chromium viewports record
+   and reports thirty passing checks. The two chromium viewports record
    through a fake capture device, close the worker with a routed answer to check
    the waiting clip and the retry, and the mobile Safari profile shows the one
    plain sentence instead. Each viewport reads its model weights from an empty
    folder under its own data root, so a check records through the scripted
    engine even on a machine that holds a speech model. The checks also read the
-   engine line for a local note and for a sample note in every viewport.
+   engine line for a local note and for a sample note in every viewport, and
+   they read the capture status for the sample, ready, and unavailable states
+   in every viewport.
 3. Run `npm run test:ui:watch` for the interactive mode, where a check steps
    forward on a click.
 4. Run `npm run test:ui:report` to open the report of the last run.
@@ -314,7 +326,7 @@ build. When it arrives, the steps below cover it from a terminal.
    terminal. No studio window has to be open.
 3. Connect a physical phone over a cable, confirm it with `adb devices`, install
    a build with `adb install`, and read the log with `adb logcat`.
-4. Repeat steps three to seven of the preview part on the device, because a
+4. Repeat steps four to eight of the preview part on the device, because a
    device check covers the touch targets and the webview that a browser profile
    only imitates.
 

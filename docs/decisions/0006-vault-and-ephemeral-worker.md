@@ -51,7 +51,10 @@ the worker, and the preview stack follow.
 ## The ephemeral worker
 
 1. The worker in `src/worker/worker-server.js` listens on the loopback address
-   alone and answers a health check on the path that the settings name.
+   alone and answers a health check on the path that the settings name. The
+   answer carries the local engine name, whether the model file is present, and
+   whether the speech runtime is present. The check reads both pieces from the
+   machine on each call, so no second setting names either one.
 2. A job is one folder under the data root that holds one manifest and one file
    per window. The finish call builds the record, writes a small receipt, and
    removes the folder before it answers. A call that fails removes the folder
@@ -102,8 +105,10 @@ the worker, and the preview stack follow.
    route before it reports ready, and it closes both services in one step on a
    stop signal or on a failed check.
 3. The page payload carries the client settings, the compact diagnostics of each
-   entry, and the recordings in the folder that no record names, so the page
-   lists a kept clip that it cannot send again.
+   entry, the recordings in the folder that no record names, and the same
+   engine presence value that the worker health answer carries, so the page
+   lists a kept clip that it cannot send again and states which engine will
+   answer before a note starts.
 4. The browser checks start one stack per viewport. The worker ports start after
    the page ports of every viewport, so one viewport never shares an address
    with the worker of another.

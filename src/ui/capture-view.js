@@ -100,6 +100,33 @@ export function buildEngineStatus(engineName) {
   });
 }
 
+// Before a note starts, one plain sentence names the engine that will answer
+// and why. A missing model file keeps the sample transcript, and a model file
+// without its runtime means the local engine cannot start.
+export function buildEngineReadiness(presence) {
+  const modelWeightsPresent = presence?.modelWeightsPresent === true;
+  const runtimePresent = presence?.runtimePresent === true;
+  if (!modelWeightsPresent) {
+    return Object.freeze({
+      kind: 'sample',
+      label: 'Sample transcript in use',
+      sentence: 'Sample transcript in use, because the models folder holds no model file for the local speech engine.',
+    });
+  }
+  if (!runtimePresent) {
+    return Object.freeze({
+      kind: 'unavailable',
+      label: 'Local speech engine cannot start',
+      sentence: 'Local speech engine cannot start, because the model file is in the models folder but the speech runtime is not on this machine.',
+    });
+  }
+  return Object.freeze({
+    kind: 'ready',
+    label: 'Local speech engine ready',
+    sentence: 'Local speech engine ready, because the model file is in the models folder and the speech runtime is on this machine.',
+  });
+}
+
 export function noteFinishedSentence(engineName) {
   const status = buildEngineStatus(engineName);
   return `Saved the note. ${status.detail} The speech worker let go of its copy.`;

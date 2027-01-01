@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWavHeader } from '../../src/audio/audio-ingest.js';
 import {
+  buildEngineReadiness,
   buildEngineStatus,
   captureSaveFailureSentence,
   captureStartFailureSentence,
@@ -119,6 +120,34 @@ test('the engine readout names the local engine, the scripted fallback, or an un
     assert.equal(/transcribed|recognized|recorded words/iu.test(status.label), false, status.label);
     assert.equal(status.detail.endsWith('.'), true, status.detail);
     assert.equal(/[[\]()_]/u.test(status.detail), false, status.detail);
+  }
+});
+
+test('the readiness sentence before a note starts names the engine and the reason in plain words', () => {
+  const ready = buildEngineReadiness({ modelWeightsPresent: true, runtimePresent: true });
+  assert.equal(ready.kind, 'ready');
+  assert.equal(ready.label, 'Local speech engine ready');
+  assert.match(ready.sentence, /^Local speech engine ready,/);
+  assert.match(ready.sentence, /model file is in the models folder/);
+  assert.match(ready.sentence, /speech runtime is on this machine/);
+  const sample = buildEngineReadiness({ modelWeightsPresent: false, runtimePresent: true });
+  assert.equal(sample.kind, 'sample');
+  assert.equal(sample.label, 'Sample transcript in use');
+  assert.match(sample.sentence, /^Sample transcript in use,/);
+  assert.match(sample.sentence, /models folder holds no model file/);
+  const unavailable = buildEngineReadiness({ modelWeightsPresent: true, runtimePresent: false });
+  assert.equal(unavailable.kind, 'unavailable');
+  assert.equal(unavailable.label, 'Local speech engine cannot start');
+  assert.match(unavailable.sentence, /^Local speech engine cannot start,/);
+  assert.match(unavailable.sentence, /speech runtime is not on this machine/);
+  const sampleWithoutRuntime = buildEngineReadiness({ modelWeightsPresent: false, runtimePresent: false });
+  assert.equal(sampleWithoutRuntime.kind, 'sample');
+  for (const readiness of [ready, sample, unavailable]) {
+    assert.equal(readiness.sentence.endsWith('.'), true);
+    assert.equal(readiness.sentence.split('.').filter(Boolean).length, 1, readiness.sentence);
+    assert.equal(/[[\]()_]/u.test(readiness.sentence), false, readiness.sentence);
+    assert.equal(readiness.sentence.length <= 200, true, readiness.sentence);
+    assert.equal(/transcribed|recognized|recorded words/iu.test(readiness.sentence), false, readiness.sentence);
   }
 });
 

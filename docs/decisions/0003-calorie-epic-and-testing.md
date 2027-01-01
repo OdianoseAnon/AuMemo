@@ -338,7 +338,7 @@ to one step.
 
 ## Test layers and what each one protects
 
-The suite runs with `node --test` and holds 217 tests over 35 files. The three
+The suite runs with `node --test` and holds 222 tests over 35 files. The three
 layers answer different questions, and each layer guards a distinct kind of
 mistake a user would meet.
 
@@ -376,12 +376,14 @@ broke.
   and reads it back through the ingest header parser, so the wave bytes that the
   page writes and the header that the server reads stay in step. The same file
   reads the engine labels and the finished sentence for the local engine, the
-  scripted fallback, and an unknown engine, so a sample transcript never reads
-  as real speech.
+  scripted fallback, and an unknown engine, and the readiness sentence before a
+  note starts for the ready, sample, and unavailable states, so a sample
+  transcript never reads as real speech.
 - A slip in the local speech engine shows up as a wrong word, a wrong
   confidence, or a note that waits on a runtime that never answers. The test
   feeds a word list in the runtime shape, checks the words, the timestamps, and
-  the confidences that come out, and covers the missing model file, the stopped
+  the confidences that come out, checks the runtime presence check on the path
+  and with a missing command, and covers the missing model file, the stopped
   runtime, and the engine choice with a stand in runner and a stand in registry.
 
 ### Integration tests
@@ -408,7 +410,9 @@ temporary folder that they remove.
   audio route, the check-in route, and the capture route. It sends a path that
   climbs out of the source folder, a check-in with a bad date, a capture that
   carries no sound, and a recording too short to keep, and checks that each
-  answer carries the status that the page expects.
+  answer carries the status that the page expects. It also reads the engine
+  presence flags on the entries payload before and after the model file
+  appears, so the page sentence sees the same state on each load.
 - The capture boundary test guards a capture that stops before the note is
   finished and a capture that lands on a taken name. A transcript below the
   confidence threshold or a recording shorter than the shortest note keeps the
@@ -428,6 +432,9 @@ temporary folder that they remove.
   local speech runtime while its weights sit in place, keeps the scripted
   engine when the weights are absent, and checks that a failed or unclear local
   window stops the note, removes the scratch folder, and keeps the recording.
+  The same file compares the engine presence flags on the worker health path
+  with the engine presence flags on the entries payload, and checks that the
+  flags follow the model file as it appears and leaves.
 - The vault retry test guards the waiting clip: a clip that the worker did not
   answer for keeps its bytes and its reason, the retry sends the same digest
   and the same job id, the retry turns the clip into a record, and the clip

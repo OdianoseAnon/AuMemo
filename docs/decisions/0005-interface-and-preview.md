@@ -38,6 +38,13 @@ the local machine before any device build.
    Sample transcript for the scripted fallback, so a sample never passes for
    real speech recognition. The capture status names the same engine after a
    note lands.
+7. Before a note starts, the capture status says in one plain sentence which
+   engine will answer and why. It reads Local speech engine ready when the
+   model file is in the models folder and the runtime is found, Sample
+   transcript in use when the model file is missing, and Local speech engine
+   cannot start when the model file is present but the runtime is missing. The
+   page reads the presence on each load, so placing or removing the model file
+   changes the sentence after a reload.
 
 ## The preview loop
 
@@ -53,7 +60,10 @@ file, the capture route, and the two download routes.
 
 The page and the server exchange one payload. A capture, a saved check-in, and a
 page load all answer with the entries, the day rows, and the event tags, so the
-page redraws from one value and never patches a row by hand.
+page redraws from one value and never patches a row by hand. The payload also
+carries the local engine name, whether the model file is present, and whether
+the speech runtime is present, so the capture status can name the engine that
+will answer before a note starts.
 
 ## The capture boundary before the engine
 
@@ -106,8 +116,9 @@ Safari viewport holds no recorder, and its check reads the one plain sentence
 that the page shows there. The checks cover the capture view, the recorded
 note, the readable parts of a saved entry, the closed source section, the
 download action, the empty check-in, the engine readout for a local note and a
-sample note, the reading contrast in light and dark, and the width of the page
-in all three viewports.
+sample note, the readiness line before a note starts for the sample, ready,
+and unavailable states, the reading contrast in light and dark, and the width
+of the page in all three viewports.
 
 ## Consequences
 
@@ -127,5 +138,7 @@ in all three viewports.
   and the sample label states that the words are a sample rather than speech.
 - A capture that stops before the note is finished keeps the recording in the
   recordings folder and adds no entry, and the page says why in one sentence.
+- The capture band states which engine will answer before a note starts, so a
+  sample transcript is clear before the first press.
 - A reader needs the browser binaries once before the browser checks can run.
   The node suite does not need them.

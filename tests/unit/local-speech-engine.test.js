@@ -8,8 +8,10 @@ import { ingestAudio } from '../../src/audio/audio-ingest.js';
 import {
   createLocalSpeechEngine,
   hasModelWeights,
+  hasSpeechRuntime,
   modelWeightsPath,
   parseRuntimeJson,
+  readEnginePresence,
   segmentsFromRuntime,
   tokensToWords,
 } from '../../src/audio/local-speech-engine.js';
@@ -94,6 +96,57 @@ test('a model file in the model folder turns the local engine on', async () => {
     await mkdir(settings.modelRoot, { recursive: true });
     await writeFile(modelWeightsPath(settings), 'stand in weights');
     assert.equal(hasModelWeights(settings), true);
+  });
+});
+
+test('the speech runtime check finds a runtime on the path and reports both engine pieces together', async () => {
+  await withDataRoot(async (settings) => {
+    const runtimeName = process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli';
+    const runtimeFolder = path.join(settings.dataRoot, 'runtime-bin');
+    await mkdir(runtimeFolder, { recursive: true });
+    await writeFile(path.join(runtimeFolder, runtimeName), 'stand in runtime');
+    const environment = { PATH: runtimeFolder, PATHEXT: '.EXE;.CMD;.BAT;.COM' };
+    assert.equal(hasSpeechRuntime(settings, { environment }), true);
+    assert.equal(hasSpeechRuntime(settings, { environment: { PATH: path.join(settings.dataRoot, 'empty-bin') } }), false);
+    const runtimePath = path.join(runtimeFolder, runtimeName);
+    const withRuntime = {
+      ...settings,
+      transcription: {
+        ...settings.transcription,
+        local: { ...settings.transcription.local, runtime: runtimePath },
+      },
+    };
+    assert.deepEqual(readEnginePresence(withRuntime), {
+      name: 'local-speech',
+      modelWeightsPresent: false,
+      runtimePresent: true,
+    });
+    await mkdir(settings.modelRoot, { recursive: true });
+    await writeFile(modelWeightsPath(settings), 'stand in weights');
+    const ready = {
+      ...settings,
+      transcription: {
+        ...settings.transcription,
+        local: { ...settings.transcription.local, runtime: process.execPath },
+      },
+    };
+    assert.deepEqual(readEnginePresence(ready), {
+      name: 'local-speech',
+      modelWeightsPresent: true,
+      runtimePresent: true,
+    });
+    const missingRuntime = {
+      ...settings,
+      transcription: {
+        ...settings.transcription,
+        local: { ...settings.transcription.local, runtime: path.join(settings.dataRoot, 'missing-runtime') },
+      },
+    };
+    assert.deepEqual(readEnginePresence(missingRuntime), {
+      name: 'local-speech',
+      modelWeightsPresent: true,
+      runtimePresent: false,
+    });
   });
 });
 
